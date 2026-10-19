@@ -136,66 +136,21 @@
   --duration-base: 150ms;
 }
 
-/* System dark mode, unless the user has explicitly chosen light. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --color-bg: #0e1218;
-    --color-surface: #161c25;
-    --color-surface-raised: #1d2530;
-    --color-surface-sunken: #0a0e13;
-    --color-border: #2a333f;
-    --color-border-strong: #3d4857;
-
-    --color-text: #e8eaf0;
-    --color-text-muted: #a3acbb;
-    /*
-     * Lightened from #7b8494, which gave only 4.10:1 on --color-surface-raised
-     * and so failed AA for the hint text inside a dialog. It passed on the
-     * flat surface, which is why it survived: dark mode was never scanned.
-     * This clears 4.5:1 on all three dark surfaces.
-     */
-    --color-text-subtle: #8e97a8;
-    --color-text-inverse: #0e1218;
-
-    --color-accent: #5cbb7b;
-    --color-accent-hover: #7ddba0;
-    --color-accent-subtle: #11291b;
-    --color-focus: #5cbb7b;
-    --color-on-fill: #0e1218;
-
-    /* The amber needs no lightening on a dark surface: 8.4:1 as text. */
-    --color-secondary: #f3a712;
-    --color-secondary-hover: #ffc14d;
-    --color-secondary-subtle: #332710;
-    --color-secondary-on: #11161f;
-    --color-secondary-ink: #f3a712;
-
-    --color-success: #5fd3b0;
-    --color-success-subtle: #0d2b24;
-    --color-warning: #e8b84b;
-    --color-warning-subtle: #332710;
-    --color-danger: #f28b82;
-    --color-danger-subtle: #3a1a1a;
-    --color-pending: #b79df5;
-    --color-pending-subtle: #241c3a;
-
-    --room-1: #7aa2f7;
-    --room-2: #5fd0bd;
-    --room-3: #e0a46a;
-    --room-4: #c49bf0;
-    --room-5: #6fc3e8;
-    --room-6: #f08cc0;
-    --room-7: #a8cc6a;
-    --room-8: #f28b82;
-    --room-9: #a9b0c7;
-    --room-10: #6fb8ec;
-
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
-    --shadow-md: 0 4px 12px rgb(0 0 0 / 50%);
-  }
-}
-
-/* Explicit user choice overrides the system preference in both directions. */
+/*
+ * The dark palette, defined ONCE.
+ *
+ * There used to be two copies: a `prefers-color-scheme` block and this one.
+ * They had drifted — the explicit block was missing sixteen tokens, among
+ * them every badge background, all ten room hues and both shadows. It never
+ * showed, because until the appearance menu existed nothing could set
+ * `data-theme` and this block was dead code. The moment it went live, badges
+ * rendered dark text on their LIGHT backgrounds.
+ *
+ * So there is no media query any more. "Match system" is resolved in
+ * JavaScript (see useTheme.ts) and sets `data-theme` to light or dark like
+ * any other choice, which leaves exactly one place for a dark value to live
+ * and nothing to keep in step.
+ */
 :root[data-theme='dark'] {
   --color-bg: #0e1218;
   --color-surface: #161c25;
@@ -203,24 +158,53 @@
   --color-surface-sunken: #0a0e13;
   --color-border: #2a333f;
   --color-border-strong: #3d4857;
+
   --color-text: #e8eaf0;
   --color-text-muted: #a3acbb;
+  /*
+   * Lightened from #7b8494, which gave only 4.10:1 on --color-surface-raised
+   * and so failed AA for the hint text inside a dialog. It passed on the
+   * flat surface, which is why it survived: dark mode was never scanned.
+   * This clears 4.5:1 on all three dark surfaces.
+   */
   --color-text-subtle: #8e97a8;
   --color-text-inverse: #0e1218;
+
   --color-accent: #5cbb7b;
   --color-accent-hover: #7ddba0;
   --color-accent-subtle: #11291b;
   --color-focus: #5cbb7b;
   --color-on-fill: #0e1218;
+
+  /* The amber needs no lightening on a dark surface: 8.4:1 as text. */
   --color-secondary: #f3a712;
   --color-secondary-hover: #ffc14d;
   --color-secondary-subtle: #332710;
   --color-secondary-on: #11161f;
   --color-secondary-ink: #f3a712;
+
   --color-success: #5fd3b0;
+  --color-success-subtle: #0d2b24;
   --color-warning: #e8b84b;
+  --color-warning-subtle: #332710;
   --color-danger: #f28b82;
+  --color-danger-subtle: #3a1a1a;
   --color-pending: #b79df5;
+  --color-pending-subtle: #241c3a;
+
+  --room-1: #7aa2f7;
+  --room-2: #5fd0bd;
+  --room-3: #e0a46a;
+  --room-4: #c49bf0;
+  --room-5: #6fc3e8;
+  --room-6: #f08cc0;
+  --room-7: #a8cc6a;
+  --room-8: #f28b82;
+  --room-9: #a9b0c7;
+  --room-10: #6fb8ec;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 50%);
 }
 
 /* Honour the reduced-motion preference everywhere, with no per-component opt-in. */

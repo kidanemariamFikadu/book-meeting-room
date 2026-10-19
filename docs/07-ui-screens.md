@@ -429,12 +429,21 @@ CSS Modules, scoped per component, over design tokens in `styles/tokens.css`:
 :root[data-theme="dark"] { … }
 ```
 
-Dark mode follows the system preference, with a manual override in the account menu:
-**Appearance — Light / Dark / Match system**. The choice is per browser rather than per
-account, because it is about the screen in front of you, and it is applied by a small script
-in `<head>` before the first paint — set in a component, every load would flash the system
-colours first. "Match system" removes the attribute rather than pinning a value, so a machine
-that darkens at sunset still follows along. Room colours always appear
+**Light is the default, whatever the operating system is set to.** Dark arrives only from a
+choice in the account menu: **Appearance — Light / Dark / Match system**. A dark laptop does
+not get a dark app unless someone asks for one.
+
+The choice is per browser rather than per account, because it is about the screen in front of
+you, and it is applied by a small script in  before the first paint — set in a
+component, every load would flash the default on the way in. That script is a served file, not
+an inline block, because the CSP is .
+
+"Match system" is **resolved in JavaScript**, not handed to a media query, so  is
+always a concrete  or . That is what lets the stylesheet hold a single dark
+palette. It previously held two — a  block and a  one —
+which had silently drifted apart by sixteen tokens, every badge background and all ten room
+hues among them.  now fails if the palettes diverge or a second
+copy appears. Room colours always appear
 alongside the room name, never as the sole carrier of meaning (NFR-5).
 
 #### Brand colours

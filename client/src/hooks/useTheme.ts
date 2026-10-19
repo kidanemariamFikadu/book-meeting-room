@@ -24,40 +24,59 @@ export function isThemeChoice(value: unknown): value is ThemeChoice {
   return value === 'light' || value === 'dark' || value === 'system'
 }
 
-/** What is stored, or 'system' when nothing is. */
+/**
+ * What is stored, or 'light' when nothing is.
+ *
+ * LIGHT is the default, not the operating system's preference. Dark is a
+ * choice made here, never one inherited from the machine.
+ */
 export function readStoredTheme(): ThemeChoice {
   try {
     const stored = localStorage.getItem(THEME_STORAGE_KEY)
-    return isThemeChoice(stored) ? stored : 'system'
+    return isThemeChoice(stored) ? stored : 'light'
   } catch {
-    // Private browsing, or storage disabled. Following the OS is a perfectly
-    // good answer, so this is not worth surfacing.
-    return 'system'
+    // Private browsing, or storage disabled. Light is the default anyway.
+    return 'light'
   }
+}
+
+/** Whether the machine is asking for dark. */
+export function systemPrefersDark(): boolean {
+  try {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches
+  } catch {
+    return false
+  }
+}
+
+/** A choice turned into the one of two palettes that actually exists. */
+export function resolveTheme(choice: ThemeChoice): 'light' | 'dark' {
+  if (choice === 'system') return systemPrefersDark() ? 'dark' : 'light'
+  return choice
 }
 
 /**
  * Writes the attribute the stylesheet keys off.
  *
- * 'system' REMOVES the attribute rather than setting a value, which is what
- * lets the `prefers-color-scheme` media query take over again — and means a
- * machine that switches to dark at sunset still follows along.
+ * 'system' is RESOLVED here rather than handed to CSS, so `data-theme` is
+ * always a concrete 'light' or 'dark'. That is what lets the stylesheet hold
+ * a single dark palette instead of one for the media query and one for the
+ * explicit choice — two copies that had already drifted apart by sixteen
+ * tokens before anyone could see it.
  */
 export function applyTheme(choice: ThemeChoice): void {
   const root = document.documentElement
-  if (choice === 'system') {
-    root.removeAttribute('data-theme')
-  } else {
-    root.setAttribute('data-theme', choice)
-  }
+  const resolved = resolveTheme(choice)
+  root.setAttribute('data-theme', resolved)
 
   /*
    * `color-scheme` tells the BROWSER which way round we are, so form controls,
    * scrollbars and the space behind an over-scroll match. Without it a light
-   * page chosen on a dark machine still gets dark native controls — in this
-   * app, the date picker and the time inputs on the booking dialog.
+   * page on a dark machine still gets dark native controls — in this app, the
+   * date picker and the time inputs on the booking dialog.
+   *
    */
-  root.style.colorScheme = choice === 'system' ? '' : choice
+  root.style.colorScheme = resolved
 }
 
 export function useTheme() {
@@ -67,8 +86,9 @@ export function useTheme() {
     setChoice(next)
     applyTheme(next)
     try {
-      if (next === 'system') localStorage.removeItem(THEME_STORAGE_KEY)
-      else localStorage.setItem(THEME_STORAGE_KEY, next)
+      // Stored even for 'system', because it is now a deliberate choice to
+      // follow the machine rather than the absence of one.
+      localStorage.setItem(THEME_STORAGE_KEY, next)
     } catch {
       // The choice still applies for this session; it just will not persist.
     }
@@ -81,6 +101,23 @@ export function useTheme() {
   }, [choice])
 
   /*
+   * While following the machine, follow it as it changes — a laptop that
+   * darkens at sunset should take the app with it, without a reload.
+   */
+  useEffect(() => {
+    if (choice !== 'system') return
+    let media: MediaQueryList
+    try {
+      media = window.matchMedia('(prefers-color-scheme: dark)')
+    } catch {
+      return
+    }
+    const onChange = () => applyTheme('system')
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [choice])
+
+  /*
    * Other tabs. Changing the theme in one window and finding the next one
    * still on the old setting is the kind of small wrongness that makes an app
    * feel unreliable.
@@ -88,7 +125,7 @@ export function useTheme() {
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key !== THEME_STORAGE_KEY) return
-      setChoice(isThemeChoice(e.newValue) ? e.newValue : 'system')
+      setChoice(isThemeChoice(e.newValue) ? e.newValue : 'light')
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)

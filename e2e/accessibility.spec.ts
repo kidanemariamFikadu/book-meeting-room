@@ -108,7 +108,36 @@ test.describe('axe', () => {
  * that is easy to get right once and lose later.
  */
 test.describe('axe in dark mode', () => {
-  test.use({ colorScheme: 'dark' })
+  /*
+   * Dark is CHOSEN here, not emulated.
+   *
+   * Emulating a dark operating system no longer produces a dark app: light is
+   * the default whatever the machine says, and dark arrives only from the
+   * account menu. These scans set the stored choice before the page loads,
+   * exactly as the pre-paint script would find it — otherwise they would
+   * quietly go on passing while scanning a light page.
+   */
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem('roombook.theme', 'dark')
+      } catch {
+        /* nothing to do */
+      }
+    })
+  })
+
+  /** Guards the guard: prove the page really is dark before trusting a pass. */
+  test('the scans below really are running against a dark page', async ({ page }) => {
+    await page.goto('/login')
+    expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe(
+      'dark',
+    )
+    const bg = await page.evaluate(() =>
+      getComputedStyle(document.body).backgroundColor.replace(/ /g, ''),
+    )
+    expect(bg, 'the body should be painted with the dark surface').toBe('rgb(14,18,24)')
+  })
 
   test('the sign-in page has no serious violations in dark mode', async ({ page }) => {
     await page.goto('/login')
