@@ -29,11 +29,18 @@ half-configured state where, for example, email silently does not send.
 | `MAIL_FROM_ADDRESS` | `rooms@acme.com` | Must be a domain with SPF/DKIM configured |
 | `MAIL_REPLY_TO` | | Optional global fallback; booking mail sets the organizer instead |
 
-### Calendar integration ([13](13-calendar-sync.md))
+### Calendar integration ([13](13-calendar-sync.md)) — **NOT IMPLEMENTED**
+
+> **Milestone M4c was skipped (2026-10-18), so none of these settings do anything.** They are
+> listed for whoever picks the feature up. **`CALENDAR_SYNC_ENABLED=true` refuses to start the
+> server**, rather than booting and silently syncing nothing.
+>
+> Attendees still receive calendar invitations: see the `.ics` attachments in
+> [06-email-notifications.md](06-email-notifications.md), which need no configuration.
 
 | Variable | Default | Notes |
 |----------|---------|-------|
-| `CALENDAR_SYNC_ENABLED` | `false` | **Feature flag.** Ships off; enabled per organization after the `.ics` path is proven |
+| `CALENDAR_SYNC_ENABLED` | `false` | **Must stay `false`.** Setting it `true` aborts startup with "not implemented" |
 | `CALENDAR_TOKEN_KEY` | | 32-byte base64 AES-256-GCM key. **Stored outside the database.** Losing it forces every user to reconnect |
 | `CALENDAR_TOKEN_KEY_PREVIOUS` | | Second key during rotation, so tokens re-encrypt without reconnection |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | | From Google Cloud Console |
@@ -45,9 +52,10 @@ half-configured state where, for example, email silently does not send.
 | `CALENDAR_SYNC_POLL_MS` | `10000` | Outbound sync worker |
 | `CALENDAR_RECONCILE_HOURS` | `6` | Backstop sweep when a webhook is missed |
 
-> **Local development:** webhooks cannot reach `localhost`. Use a tunnel (`cloudflared`,
-> `ngrok`) and set `CALENDAR_WEBHOOK_BASE_URL` to the tunnel URL, or leave
-> `CALENDAR_SYNC_ENABLED=false` and work against the `.ics` path, which is the default.
+> **Local development (if the feature is ever built):** webhooks cannot reach `localhost`.
+> Use a tunnel (`cloudflared`, `ngrok`) and set `CALENDAR_WEBHOOK_BASE_URL` to the tunnel URL,
+> or leave `CALENDAR_SYNC_ENABLED=false` and work against the `.ics` path, which is both the
+> default and, today, the only path.
 
 ### Recurrence ([12](12-recurrence.md))
 
@@ -67,6 +75,42 @@ half-configured state where, for example, email silently does not send.
 | `WORKERS_ENABLED` | `true` | Set `false` on extra instances to keep workers single-instance (A6) |
 | `TRUST_PROXY` | `1` | Hops to trust for the client IP behind a load balancer |
 | `RATE_LIMIT_DISABLED` | `false` | Test use only; refused in production |
+
+### Retention and housekeeping
+
+The cleanup worker runs **hourly** (with the other workers, so `WORKERS_ENABLED=false`
+disables it too). It does two different jobs:
+
+**Housekeeping** — fixed schedules, not configurable, because nothing would miss these rows:
+
+| Removed | After |
+|---------|-------|
+| Expired sessions | Immediately once expired |
+| Expired auth tokens (invites, password resets) | Immediately once expired |
+| Consumed auth tokens | 7 days, so a second click on a reset link still says "already used" rather than "no such token" |
+| `SENT` / `FAILED` / `CANCELLED` email rows | 30 days, matching log retention ([08](08-security.md) §8) |
+
+`QUEUED` and `SENDING` rows are **never** swept at any age: the first is work not yet done,
+the second may be in flight in another process.
+
+**Retention** — per organization, from `bookingRetentionMonths` (default **24**, decision D8):
+
+- Bookings are selected by **`endsAt`**, not `startsAt` or `createdAt`, so a long or
+  rescheduled meeting does not age out early and a meeting booked two years ahead is never
+  deleted before it happens.
+- Deleting a booking also deletes **its attendee rows** — the external addresses are the
+  third-party personal data the boundary exists to remove ([08](08-security.md) §9) — and
+  **its email rows regardless of age**, since the payload holds the title and organizer.
+- A series is deleted once it is `ENDED` or `CANCELLED` *and* has no occurrences left. An
+  `ACTIVE` series is never swept: it is legitimately empty between horizon rolls.
+- **`bookingRetentionMonths = 0` disables retention** for that organization.
+
+The **audit log is never swept.** It records who did what, holds no meeting content, and is
+deliberately kept longer than the data it describes ([08](08-security.md) §8). If you need it
+pruned, do so as a deliberate, separate operation.
+
+> Deletion has no undo. The rules above are pinned by `server/tests/cleanup.test.ts`, which
+> tests what must **survive** a pass as carefully as what must go.
 
 ### A note on client-side configuration
 
@@ -200,6 +244,32 @@ limiter will see every request as coming from the proxy.
 For assumption A1 (≤ 500 users, ≤ 50 rooms): 1 vCPU and 512 MB of RAM for the app, plus a small
 managed PostgreSQL instance. This is a modest workload; the database will be idle most of the
 day.
+
+### Query plans at volume
+
+Reviewed against **140,000 bookings** (roughly three years for eight rooms), by loading
+synthetic rows and reading `EXPLAIN (ANALYZE, BUFFERS)`. Two findings, both now fixed by
+migration `20261019060444_booking_endsat_indexes`:
+
+| Query | Before | After |
+|-------|--------|-------|
+| Day view (every calendar load) | 12.8 ms, 1203 buffers | **0.5 ms, 41 buffers** |
+| Retention sweep, steady state | full table scan, hourly | **index scan, 4 buffers** |
+
+The cause is worth remembering, because it is easy to reintroduce. Overlap queries ask for
+`startsAt < dayEnd AND endsAt > dayStart`. **Only the first range predicate can bound an
+index scan**, and `startsAt < dayEnd` is open-ended backwards — so on an index led by
+`startsAt` the scan covered the room's entire history and filtered the result. Leading with
+`endsAt` bounds it to current and future bookings, which is the small end of the table.
+
+The retention sweep's steady state is finding *nothing* to delete, once a pass has caught up.
+Without an index on `endsAt` that is a full table scan every hour, forever — the cost of a
+sweep that does nothing was higher than one that does something.
+
+These were measured on a disposable copy of the data; the synthetic rows were removed
+afterwards. Re-run the exercise if the access patterns change, and keep
+`pg_stat_user_indexes.idx_scan` in mind: an index with no scans is paying write cost for
+nothing.
 
 ## 4. Backup and restore
 

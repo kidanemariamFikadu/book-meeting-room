@@ -153,7 +153,7 @@ export function CalendarPage() {
       {draft && data && (
         <BookingDialog
           draft={draft}
-          rooms={data.rooms.map(r => ({ roomId: r.roomId, name: r.name }))}
+          rooms={data.rooms}
           onClose={() => setDraft(null)}
           onBooked={id => {
             setDraft(null)

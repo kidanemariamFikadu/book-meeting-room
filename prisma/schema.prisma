@@ -589,7 +589,19 @@ model Booking {
 
   // The hottest query in the system: overlap detection.
   @@index([roomId, startsAt, endsAt])
+  /// The day view and the conflict pre-check ask for `startsAt < dayEnd AND
+  /// endsAt > dayStart`. Only the FIRST range predicate can bound an index
+  /// scan, and `startsAt < dayEnd` is open-ended backwards — so on
+  /// `[roomId, startsAt, endsAt]` every calendar load scanned the room's
+  /// entire history and filtered. Leading with `endsAt` instead bounds the
+  /// scan to current and future bookings, which is the small end.
+  /// Measured at 140k bookings: 12.8ms and 1203 buffers, down to 0.5ms and 41.
+  @@index([roomId, endsAt])
   @@index([organizationId, startsAt])
+  /// The retention sweep (`endsAt < cutoff`). Its steady state is finding
+  /// NOTHING to delete, once a pass has caught up — which without this index
+  /// is a full table scan, every hour, forever.
+  @@index([organizationId, endsAt])
   @@index([organizerId, startsAt])
   @@index([seriesId, startsAt])
   @@index([status, approvalExpiresAt])

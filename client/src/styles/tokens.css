@@ -20,7 +20,13 @@
   /* Text */
   --color-text: #11161f;
   --color-text-muted: #5b6471;
-  --color-text-subtle: #828b99;
+  /*
+   * Darkened from #828b99, which axe correctly flagged: it gave only 3.3:1 on
+   * white and failed WCAG AA for normal text. This value clears 4.5:1 on both
+   * --color-surface and --color-surface-sunken, which matters because the
+   * calendar time axis sits on the sunken shade.
+   */
+  --color-text-subtle: #5f6672;
   --color-text-inverse: #ffffff;
 
   /* Accent */

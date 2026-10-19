@@ -138,6 +138,17 @@ export function CalendarGrid({ data, slotMinutes = 15, onSelect, onOpenBooking }
       : null
 
   function onRoomKeyDown(e: React.KeyboardEvent, roomIndex: number) {
+    /*
+     * Only keys pressed on the track itself drive the cursor.
+     *
+     * A booking block is a button INSIDE the track, so pressing Enter on it
+     * fired its onClick and then bubbled here, where Enter means "book the
+     * slot under the cursor". Opening a booking therefore also started a new
+     * one — at slot 0, since a keyboard user who tabbed to the block never
+     * placed a cursor.
+     */
+    if (e.target !== e.currentTarget) return
+
     const current = cursor?.roomIndex === roomIndex ? cursor.slot : 0
     const move = (next: number, nextRoom = roomIndex) => {
       e.preventDefault()

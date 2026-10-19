@@ -8,6 +8,7 @@
  * Specification: docs/05-api-spec.md section 9.
  */
 
+import { Suspense, lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 
 import { RedirectIfSignedIn, RequireAuth, RequireRole } from './auth/AuthProvider.js'
@@ -23,14 +24,43 @@ import {
   ResetPasswordPage,
 } from './pages/auth/AcceptInvitePage.js'
 import { LoginPage } from './pages/auth/LoginPage.js'
-import { ApprovalsPage } from './pages/admin/ApprovalsPage.js'
-import { DevMailboxPage, EmailLogPage } from './pages/admin/EmailLogPage.js'
-import { LocationDetailPage } from './pages/admin/LocationDetailPage.js'
-import { LocationsPage } from './pages/admin/LocationsPage.js'
-import { RoomEditorPage } from './pages/admin/RoomEditorPage.js'
-import { RoomsPage } from './pages/admin/RoomsPage.js'
-import { SettingsPage } from './pages/admin/SettingsPage.js'
-import { UsersPage } from './pages/admin/UsersPage.js'
+/*
+ * The admin screens load on demand.
+ *
+ * Most people who sign in are employees booking a room; they never open an
+ * admin screen, and there is no reason for them to download the room editor,
+ * the user directory and the settings forms before they can see a calendar.
+ * Splitting these out takes roughly a quarter off the initial bundle.
+ *
+ * Named exports are re-wrapped, since React.lazy expects a default.
+ */
+const ApprovalsPage = lazy(() =>
+  import('./pages/admin/ApprovalsPage.js').then(m => ({ default: m.ApprovalsPage })),
+)
+const DevMailboxPage = lazy(() =>
+  import('./pages/admin/EmailLogPage.js').then(m => ({ default: m.DevMailboxPage })),
+)
+const EmailLogPage = lazy(() =>
+  import('./pages/admin/EmailLogPage.js').then(m => ({ default: m.EmailLogPage })),
+)
+const LocationDetailPage = lazy(() =>
+  import('./pages/admin/LocationDetailPage.js').then(m => ({ default: m.LocationDetailPage })),
+)
+const LocationsPage = lazy(() =>
+  import('./pages/admin/LocationsPage.js').then(m => ({ default: m.LocationsPage })),
+)
+const RoomEditorPage = lazy(() =>
+  import('./pages/admin/RoomEditorPage.js').then(m => ({ default: m.RoomEditorPage })),
+)
+const RoomsPage = lazy(() =>
+  import('./pages/admin/RoomsPage.js').then(m => ({ default: m.RoomsPage })),
+)
+const SettingsPage = lazy(() =>
+  import('./pages/admin/SettingsPage.js').then(m => ({ default: m.SettingsPage })),
+)
+const UsersPage = lazy(() =>
+  import('./pages/admin/UsersPage.js').then(m => ({ default: m.UsersPage })),
+)
 
 const authScreen = (element: React.ReactNode) => (
   <RedirectIfSignedIn>

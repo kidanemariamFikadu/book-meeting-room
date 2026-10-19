@@ -173,7 +173,12 @@ export function LocationsPage() {
                       onClick={() => navigate(`/admin/locations/${l.id}`)}
                       aria-label={`Hours and holidays for ${l.name}`}
                     >
-                      <CalendarOff size={13} aria-hidden /> Hours &amp; holidays
+                      {/*
+                        Spelled "and", not "&": the accessible name has to
+                        contain the visible text, and a speech-input user says
+                        the word they see rather than the symbol.
+                      */}
+                      <CalendarOff size={13} aria-hidden /> Hours and holidays
                     </Button>
                     <Button size="sm" onClick={() => setEditing(l)} aria-label={`Edit ${l.name}`}>
                       <Pencil size={13} aria-hidden /> Edit

@@ -126,14 +126,14 @@ Each of these needs an answer from you before or during the relevant milestone.
 | ~~D3~~ | ~~Cancelling an in-progress booking~~ | **RESOLVED** | — | **Yes — an organizer may end their own in-progress booking.** It is **truncated**, not erased: status `ENDED_EARLY`, `ends_at` set to now, remainder of the slot freed. See [04 §4](04-business-rules.md#4-booking-modification) |
 | ~~D4~~ | ~~Approval workflow for premium rooms~~ | **RESOLVED** | — | **In v1.** See [15-approvals.md](15-approvals.md) |
 | ~~D5~~ | ~~Recurring bookings~~ | **RESOLVED 2026-10-18** | — | **In v1, with full per-occurrence control.** See [12-recurrence.md](12-recurrence.md) |
-| ~~D9~~ | ~~Calendar integration depth~~ | **RESOLVED 2026-10-18** | — | **Two-way sync with Google and Microsoft 365.** See [13-calendar-sync.md](13-calendar-sync.md) |
+| ~~D9~~ | ~~Calendar integration depth~~ | **REVERSED 2026-10-18** | — | Was two-way sync with Google and Microsoft 365. **Reversed: M4c skipped, `.ics` attachments only.** See [11-delivery-plan.md](11-delivery-plan.md) § M4c |
 | ~~D10~~ | ~~Multi-site support~~ | **RESOLVED 2026-10-18** | — | **Locations are first-class, with location-scoped admins.** See [14-multi-location.md](14-multi-location.md) |
 | ~~D6~~ | ~~Attendee emails~~ | **RESOLVED** | — | **Organizer only for v1.** Attendee templates are built but gated behind `org_settings.notify_attendees`, which ships `false`. Expanding later is a settings toggle, not a build. See [06 §1c](06-email-notifications.md#1c-d6--organizer-only-email-in-v1) |
 | ~~D7~~ | ~~Reminder lead time~~ | **RESOLVED** | — | As specified: 15 minutes, configurable |
 | ~~D8~~ | ~~Retention~~ | **RESOLVED** | — | As specified: 24 months, audit kept longer |
 | ~~D11~~ | ~~No-JavaScript requirement~~ | **RESOLVED** | — | **Yes — view-only.** A separate server-rendered read-only display view is added; the React SPA is unchanged. See [07 §8](07-ui-screens.md#8-display-views--the-no-javascript-path) |
 | ~~D12~~ | ~~Defer calendar sync to ship sooner~~ | **RESOLVED** | — | **No — keep the full plan.** Calendar sync ships in v1 |
-| ~~D13~~ | ~~Which calendar providers~~ | **RESOLVED** | — | **Both Google and Microsoft 365** |
+| ~~D13~~ | ~~Which calendar providers~~ | **MOOT 2026-10-18** | — | Was both Google and Microsoft 365. Moot now M4c is skipped — the `.ics` path is provider-agnostic |
 | ~~D17~~ | ~~Location admin model~~ | **RESOLVED** | — | **Scoped, with multi-select.** Attaching an admin to one or many locations is part of the user-setup screen. See [14 §7](14-multi-location.md#7-user-interface) |
 | **D14** | Map rooms to provider room resources, so rooms show busy in native Outlook/Google scheduling | Yes / No | M4c | **Yes** — it closes the loophole of people booking the room from Outlook and bypassing RoomBook entirely |
 | **D15** | Recurrence limits: horizon and ceiling | 365 days / 500 occurrences, or other | M4b | As stated. Raising the horizon mainly costs storage; the 500 ceiling is a safety rail against a runaway rule |

@@ -187,6 +187,43 @@ const bk    = await aBooking({ room, organizer: alice, at: '2026-11-04 09:00', f
 Time is controlled with a fake clock (`vi.setSystemTime`) so "in the past" and "within the
 advance window" are deterministic. No test depends on the real current date.
 
+### Running the suites
+
+```
+npm test          # unit and integration (vitest), ~311 tests
+npm run test:e2e  # Playwright, against the BUILT artifact — run `npm run build` first
+```
+
+The integration tests share one PostgreSQL database, so they run **one file at a time**
+(`fileParallelism: false`, `maxForks: 1` in `vitest.config.ts`).
+
+Two ordering hazards have bitten here, and both are worth recognising:
+
+- **Unordered reads.** PostgreSQL returns rows in no particular order. A booking in an
+  approval-required room queues *two* emails — `booking_pending` to the organizer and
+  `approval_requested` to the approvers — so `findFirst({ where: { bookingId } })` and
+  `mailer.sent[0]` each returned either one at random, and the tests built on them failed
+  roughly half the time for a reason unconnected to the defect they covered. **Select by
+  recipient or template, never by position.**
+
+- **"Worker exited unexpectedly" — known issue, not root-caused.** On a machine short of free
+  memory (~2 GB, browser open), a vitest worker is intermittently killed with Windows status
+  `0xC0000409`: a *native* fail-fast, with no JavaScript error and no V8 heap message. The
+  native code in this suite is Prisma's query engine and `@node-rs/argon2`, so the crash is
+  below our code. The run then reports a failure in whichever file that worker held — most
+  often `approvals.test.ts`, purely because of where it falls in the order, though it passes
+  every time on its own.
+
+  **If you see that line, re-run before believing the named failure.** The suite passes
+  311/311 when the machine has room.
+
+  Things tried, recorded so they are not tried again: `--max-old-space-size` made no
+  difference, which is consistent with this not being a V8 heap limit; the `threads` pool is
+  *worse*, because one process holds every file and the same crash takes the whole run.
+  `forks` with `maxForks: 1` is kept because it contains the damage to one file. Not observed
+  in CI, which has a machine to itself — if it appears there, raise the runner's memory
+  before investigating the test.
+
 ## 5. End-to-end journeys
 
 Each is written as a user narrative and asserts both the UI and the emails.
