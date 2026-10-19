@@ -160,6 +160,17 @@ export function MoveDialog({
         />
       </Field>
 
+      {/*
+        A disabled button must say why it is disabled. Without this, someone
+        who types a reason and finds the button still dead has no way to know
+        a move also has to change something.
+      */}
+      {!roomChanged && !timeChanged && (
+        <p className={s.notifyNote}>
+          Choose a different room or time above. A move has to change something.
+        </p>
+      )}
+
       <p className={s.notifyNote}>
         {booking.organizer.fullName} will be emailed with the old and new details and your reason.
         Notification cannot be turned off for an admin move.

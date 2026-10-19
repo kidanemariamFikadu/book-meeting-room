@@ -74,7 +74,17 @@ export function BookingDialog({
   onClose: () => void
   onBooked: (id: string) => void
   onSeriesCreated?: (seriesId: string) => void
-  rooms: Array<{ roomId: string; name: string }>
+  /*
+   * The whole day view for each room, not just its name: the availability
+   * line below needs the bookable windows and the busy blocks to say anything
+   * true. See `availability`.
+   */
+  rooms: Array<{
+    roomId: string
+    name: string
+    bookableWindows: Array<{ startsAt: string; endsAt: string }>
+    busy: Array<{ startsAt: string; endsAt: string }>
+  }>
 }) {
   const toast = useToast()
   const create = useCreateBooking()
@@ -102,6 +112,7 @@ export function BookingDialog({
   const [suggestions, setSuggestions] = useState<Suggestions | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [fieldError, setFieldError] = useState<string | null>(null)
+  const [timeError, setTimeError] = useState<string | null>(null)
 
   // A fresh draft (a new drag on the grid) clears any previous clash.
   useEffect(() => {
@@ -124,6 +135,54 @@ export function BookingDialog({
 
   const startLocal = formatInZone(start, draft.timezone)
 
+  /**
+   * Whether the chosen range is actually bookable, as far as the client knows.
+   *
+   * The line used to read "<room> looks free at <time>" whenever no conflict
+   * had come back from the server — but conflicts only arrive after a failed
+   * submit, so before the first attempt it asserted availability it had never
+   * checked. It would cheerfully claim 07:00 was free in a room that opens at
+   * 08:00, and the server would then refuse the booking.
+   *
+   * This is advisory only: the authoritative answer is the exclusion
+   * constraint (BR-T2), which is why a clash can still come back as a 409.
+   * But it must not be WRONG, and it must not promise what the server will
+   * reject.
+   */
+  const availability = useMemo((): { ok: boolean; message: string } => {
+    const room = rooms.find(r => r.roomId === roomId)
+    const from = start.getTime()
+    const to = end.getTime()
+
+    if (to <= from) return { ok: false, message: 'The end time is before the start time' }
+
+    // Unknown room: say nothing rather than guess.
+    if (!room) return { ok: true, message: `${roomName} may be free at ${timeLabel}` }
+
+    // Half-open intervals throughout, matching BR-T2: a meeting ending at
+    // 10:00 does not occupy 10:00.
+    const inHours = room.bookableWindows.some(
+      w => from >= new Date(w.startsAt).getTime() && to <= new Date(w.endsAt).getTime(),
+    )
+    if (!inHours) {
+      return { ok: false, message: `${roomName} is not open for the whole of ${timeLabel}` }
+    }
+
+    const clash = room.busy.find(
+      b => from < new Date(b.endsAt).getTime() && to > new Date(b.startsAt).getTime(),
+    )
+    if (clash) {
+      return {
+        ok: false,
+        message: `${roomName} is already booked from ${timeInZone(new Date(clash.startsAt), draft.timezone)} to ${timeInZone(new Date(clash.endsAt), draft.timezone)}`,
+      }
+    }
+
+    if (from < Date.now()) return { ok: false, message: 'That start time has already passed' }
+
+    return { ok: true, message: `${roomName} is free at ${timeLabel}` }
+  }, [rooms, roomId, roomName, start, end, timeLabel, draft.timezone])
+
   /** Everything the series endpoints need, derived once. */
   const seriesBody = () => ({
     roomId,
@@ -136,6 +195,7 @@ export function BookingDialog({
   async function submit() {
     setError(null)
     setFieldError(null)
+    setTimeError(null)
 
     if (title.trim().length === 0) {
       setFieldError('Please give the meeting a title')
@@ -180,9 +240,23 @@ export function BookingDialog({
         return
       }
       if (err instanceof ApiError && err.status === 422) {
-        // A rule only the server knows about - the room bookable hours, say -
-        // lands next to the time rather than in a toast.
-        setFieldError(err.message)
+        /*
+         * Route the message to the field it is actually about.
+         *
+         * A rule violation — in the past, outside bookable hours, too long —
+         * concerns the TIME. Attaching it to the title, as this previously
+         * did, left the user staring at "that start time is in the past"
+         * underneath their meeting name.
+         */
+        const fields = Object.entries(err.fields)
+        if (fields.length > 0) {
+          for (const [field, message] of fields) {
+            if (field === 'title') setFieldError(message)
+            else setTimeError(message)
+          }
+        } else {
+          setTimeError(err.message)
+        }
         return
       }
       setError(err instanceof Error ? err.message : 'Could not create that booking')
@@ -298,27 +372,49 @@ export function BookingDialog({
 
         <Field
           label="When"
+          error={timeError ?? undefined}
           hint={`${formatInZone(start, draft.timezone).slice(0, 10)} · ${durationMinutes} minutes`}
         >
           <div className={s.timeRow}>
             <Input
               type="time"
               value={timeInZone(start, draft.timezone)}
-              onChange={e => setStart(withTime(start, e.target.value, draft.timezone))}
+              onChange={e => {
+                /*
+                 * Moving the start DRAGS the end with it, preserving the
+                 * duration. Without this, clicking a 10:30 slot and typing
+                 * 14:00 leaves the end at 10:45 and the user is told their end
+                 * time is before their start — which is their own doing only in
+                 * the most literal sense.
+                 */
+                const nextStart = withTime(start, e.target.value, draft.timezone)
+                const duration = end.getTime() - start.getTime()
+                setStart(nextStart)
+                setEnd(new Date(nextStart.getTime() + duration))
+                setTimeError(null)
+              }}
             />
             <span className={s.to}>to</span>
             <Input
               type="time"
               value={timeInZone(end, draft.timezone)}
-              onChange={e => setEnd(withTime(end, e.target.value, draft.timezone))}
+              onChange={e => {
+                setEnd(withTime(end, e.target.value, draft.timezone))
+                setTimeError(null)
+              }}
             />
           </div>
         </Field>
       </div>
 
       {!conflicts && (
-        <p className={s.availability}>
-          <Check size={14} aria-hidden /> {roomName} looks free at {timeLabel}
+        <p className={availability.ok ? s.availability : s.availabilityWarn}>
+          {availability.ok ? (
+            <Check size={14} aria-hidden />
+          ) : (
+            <AlertTriangle size={14} aria-hidden />
+          )}{' '}
+          {availability.message}
         </p>
       )}
 

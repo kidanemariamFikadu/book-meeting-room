@@ -53,6 +53,20 @@ class PrismaSessionStore extends Store {
   }
 
   override set(sid: string, sess: SessionData, callback?: (err?: unknown) => void): void {
+    /*
+     * An anonymous session is not persisted at all.
+     *
+     * `userId` is a required foreign key, so writing a placeholder made every
+     * pre-login request log a constraint violation — an error that was not an
+     * error, filling the log and masking real ones. Nothing is lost by
+     * skipping it: there is no state worth keeping until someone authenticates,
+     * and the CSRF secret is reissued on login anyway.
+     */
+    if (!sess.userId) {
+      callback?.()
+      return
+    }
+
     const expiresAt = sess.cookie?.expires
       ? new Date(sess.cookie.expires)
       : new Date(Date.now() + IDLE_TIMEOUT_MS)
@@ -61,29 +75,20 @@ class PrismaSessionStore extends Store {
     prisma.session
       .upsert({
         where: { id: sid },
-        create: {
-          id: sid,
-          userId: sess.userId ?? '',
-          data,
-          expiresAt,
-        },
-        update: { data, expiresAt, userId: sess.userId ?? '' },
+        create: { id: sid, userId: sess.userId, data, expiresAt },
+        update: { data, expiresAt, userId: sess.userId },
       })
       .then(() => callback?.())
-      .catch(err => {
-        // An anonymous session has no userId and the column is required, so a
-        // pre-login session is simply not persisted. Nothing is lost: there is
-        // no state worth keeping until the user authenticates.
-        if (!sess.userId) return callback?.()
-        callback?.(err)
-      })
+      .catch(err => callback?.(err))
   }
 
   override destroy(sid: string, callback?: (err?: unknown) => void): void {
+    // deleteMany rather than delete: signing out a session that was never
+    // persisted is a normal outcome, not a failure to report.
     prisma.session
-      .delete({ where: { id: sid } })
+      .deleteMany({ where: { id: sid } })
       .then(() => callback?.())
-      .catch(() => callback?.()) // already gone is success
+      .catch(err => callback?.(err))
   }
 
   override touch(sid: string, sess: SessionData, callback?: () => void): void {
@@ -101,8 +106,25 @@ class PrismaSessionStore extends Store {
 const IDLE_TIMEOUT_MS = 12 * 60 * 60 * 1000
 export const ABSOLUTE_TIMEOUT_MS = 30 * 24 * 60 * 60 * 1000
 
+/**
+ * Whether the cookie may be marked Secure.
+ *
+ * Tied to the scheme actually being served, not to NODE_ENV. A browser
+ * silently DISCARDS a Secure cookie delivered over http, and the `__Host-`
+ * prefix additionally requires it — so a production build served over
+ * plaintext would appear to accept a login and then behave as though nobody
+ * had signed in, with no error anywhere. Deriving it from APP_URL makes the
+ * flag describe reality.
+ *
+ * In a real deployment APP_URL is https, so this is Secure as intended; the
+ * only case it relaxes is a loopback test of the production build, which the
+ * config guard already permits.
+ */
+const servesOverHttps = config.APP_URL.startsWith('https://')
+
 export const sessionMiddleware: RequestHandler = session({
-  name: config.isProduction ? '__Host-rb.sid' : 'rb.sid',
+  // The __Host- prefix is only valid alongside Secure.
+  name: servesOverHttps ? '__Host-rb.sid' : 'rb.sid',
   secret: config.SESSION_SECRET,
   store: new PrismaSessionStore(),
   resave: false,
@@ -117,7 +139,7 @@ export const sessionMiddleware: RequestHandler = session({
     // Lax rather than Strict: Strict would drop the cookie when a user arrives
     // from an emailed link, which is exactly how invitations are opened.
     sameSite: 'lax',
-    secure: config.isProduction,
+    secure: servesOverHttps,
     maxAge: IDLE_TIMEOUT_MS,
     path: '/',
   },

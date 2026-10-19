@@ -150,8 +150,16 @@ function LocationSwitcher() {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <button className={s.switcher} aria-label="Change location">
+        {/*
+          The accessible name must CONTAIN the visible text, or a speech-input
+          user saying "click Head Office" cannot activate it. An aria-label of
+          "Change location" replaced the visible name instead of adding to it,
+          which axe flags as label-content-name-mismatch. A visually hidden
+          prefix gives "Location: Head Office" and keeps both.
+        */}
+        <button className={s.switcher}>
           <MapPin size={14} aria-hidden />
+          <span className="visually-hidden">Location: </span>
           <span className={s.switcherName}>{selected?.name ?? 'All locations'}</span>
           <ChevronDown size={14} aria-hidden />
         </button>
@@ -248,8 +256,16 @@ function UserMenu({
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <button className={s.avatar} aria-label={`Account menu for ${name}`}>
+        {/*
+          The initials stay part of the accessible name rather than being
+          hidden from it. Someone driving the page by voice says what they can
+          SEE — "click AB" — so a name of only "Account menu for Alice Bekele"
+          leaves them with nothing to say. Hence visible initials plus a
+          hidden description, giving "AB account menu for Alice Bekele".
+        */}
+        <button className={s.avatar}>
           {initials || <User size={15} aria-hidden />}
+          <span className="visually-hidden"> account menu for {name}</span>
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>

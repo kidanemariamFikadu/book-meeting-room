@@ -28,6 +28,13 @@
   color: var(--color-success);
 }
 
+/* The same line when the chosen range is not bookable. Colour is not the only
+   signal: the wording changes and the icon becomes a warning triangle. */
+.availabilityWarn {
+  composes: availability;
+  color: var(--color-warning);
+}
+
 .approvalNote,
 .notifyNote {
   margin: 0;

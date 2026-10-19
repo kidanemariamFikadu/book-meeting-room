@@ -36,12 +36,16 @@
     "docker:down": "docker compose down",
     "setup": "npm install && npm run docker:up && npm run db:generate && npm run db:migrate && npm run seed",
     "test:coverage": "vitest run --coverage",
-    "db:test:setup": "prisma migrate deploy"
+    "db:test:setup": "prisma migrate deploy",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.64.1",
     "@types/node": "^22.10.2",
     "@vitest/coverage-v8": "^2.1.9",
     "concurrently": "^9.1.2",

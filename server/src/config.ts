@@ -81,7 +81,25 @@ const schema = z
       if (env.RATE_LIMIT_DISABLED) {
         fail('RATE_LIMIT_DISABLED', 'Rate limiting cannot be disabled in production')
       }
-      if (env.APP_URL.startsWith('http://')) {
+      /*
+       * HTTPS is required, except on the loopback interface.
+       *
+       * The point of this guard is to stop a real deployment serving sessions
+       * over plaintext. A production-mode build running on localhost - which is
+       * how the end-to-end tests exercise the real static-serving path - is not
+       * that, and blocking it would mean testing a different configuration
+       * from the one that ships.
+       */
+      const host = (() => {
+        try {
+          return new URL(env.APP_URL).hostname
+        } catch {
+          return ''
+        }
+      })()
+      const isLoopback = host === 'localhost' || host === '127.0.0.1' || host === '[::1]'
+
+      if (env.APP_URL.startsWith('http://') && !isLoopback) {
         fail('APP_URL', 'APP_URL must use HTTPS in production')
       }
       if (/change-me|example|secret|password/i.test(env.SESSION_SECRET)) {
