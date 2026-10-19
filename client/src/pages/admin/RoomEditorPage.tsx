@@ -430,6 +430,16 @@ export function RoomEditorPage() {
           )}
         </Card>
 
+        {/*
+          Closures sit INSIDE the form but above its buttons.
+          Below them, the page read as though "Save changes" ended it and a
+          stray card followed. A closure is still saved by its own endpoint
+          the moment you add it, not by "Save changes" — the section says so.
+          Safe here because Button defaults to type="button", so nothing in it
+          submits the form.
+        */}
+        {!isNew && id && <Closures roomId={id} />}
+
         <div className={s.formActions}>
           <Button onClick={() => navigate('/admin/rooms')}>Cancel</Button>
           <Button type="submit" variant="primary" loading={isSubmitting} disabled={!isNew && !isDirty}>
@@ -438,13 +448,6 @@ export function RoomEditorPage() {
         </div>
       </form>
 
-      {/*
-        Outside the form, and only once the room exists: a closure is created
-        immediately by its own endpoint, not saved along with the room, so
-        putting it inside the form would make "Save changes" look as though it
-        were responsible for it.
-      */}
-      {!isNew && id && <Closures roomId={id} />}
     </>
   )
 }
@@ -502,7 +505,7 @@ function Closures({ roomId }: { roomId: string }) {
       <h2 className={s.sectionTitle}>Closures</h2>
       <p className={s.sectionHint}>
         Takes the room out of service for a period. Nobody can book it, and whoever tries is told
-        why.
+        why. Added and removed immediately — these do not wait for Save changes.
       </p>
 
       {error && <ErrorNotice message={error} />}

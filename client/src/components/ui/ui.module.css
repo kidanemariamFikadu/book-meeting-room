@@ -80,8 +80,18 @@
 }
 
 /* ---- Fields ---- */
+/*
+ * `align-content: start` so a field's control sits under its label.
+ *
+ * Fields side by side stretch to the tallest, and a stretched grid shares the
+ * extra height out between its rows — so the shorter field's control drifted
+ * downwards. In the booking dialog the Room select sat 13px below the time
+ * inputs it was meant to line up with, because the When field is taller by
+ * the height of its hint. Extra space now falls below the field instead.
+ */
 .field {
   display: grid;
+  align-content: start;
   gap: var(--space-2);
 }
 .label {
@@ -91,12 +101,22 @@
 .required {
   color: var(--color-danger);
 }
+/*
+ * One height for every control on a row.
+ *
+ * `font: inherit` copies the parent's COMPUTED line-height — 24px from the
+ * 16px body — into a 14px control, and Chrome then sizes a `<select>` by its
+ * own rules on top of that. The result was a 53px select beside a 41px text
+ * input and a 39px time input, all meant to sit on one line. Setting the
+ * line-height explicitly and pinning the select's height lines them up.
+ */
 .input {
   width: 100%;
-  min-height: 38px;
+  min-height: 40px;
   padding: var(--space-2) var(--space-3);
   font: inherit;
   font-size: var(--text-sm);
+  line-height: 1.45;
   color: var(--color-text);
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
@@ -117,9 +137,41 @@
   padding: var(--space-3);
   resize: vertical;
 }
+/*
+ * A select must LOOK like a select.
+ *
+ * `appearance: none` removed the native arrow and the padding reserved room
+ * for a replacement, but nothing ever drew one — so every dropdown in the app
+ * rendered as a plain text box. In the booking dialog that mattered: "Room"
+ * looked like something to type into, and the list of rooms was invisible
+ * until you happened to click it.
+ *
+ * Drawn as a background chevron rather than a pseudo-element, because a
+ * `<select>` cannot have one.
+ */
 .select {
   appearance: none;
+  /* Pinned, not a minimum: a select sizes itself from its options otherwise. */
+  height: 40px;
   padding-right: var(--space-6);
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5 6 6.5l5-5' stroke='%235b6471' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--space-3) center;
+}
+
+/* The chevron has to invert in dark mode; a stroke colour cannot be a token
+   inside a data URI, so the whole icon is swapped. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .select {
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5 6 6.5l5-5' stroke='%23a3acbb' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+}
+:root[data-theme='dark'] .select {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5 6 6.5l5-5' stroke='%23a3acbb' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.select:disabled {
+  opacity: 0.7;
 }
 .hint {
   margin: 0;
@@ -382,7 +434,18 @@
   display: flex;
   gap: var(--space-2);
 }
+/*
+ * A card lays its children out with a gap.
+ *
+ * Without one, stacked fields sat flush against each other — on the room
+ * editor the "Calendar colour" label began immediately under the
+ * description's hint text, reading as part of it. Spacing here rather than
+ * per-card means every card gets it and none has to remember.
+ */
 .card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
   padding: var(--space-5);
   background: var(--color-surface);
   border: 1px solid var(--color-border);

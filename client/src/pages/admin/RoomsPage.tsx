@@ -116,7 +116,7 @@ export function RoomsPage() {
             </h2>
 
             <div className={s.tableWrap}>
-              <table className={s.table}>
+              <table className={`${s.table} ${s.roomsTable}`}>
                 <thead>
                   <tr>
                     <th scope="col">Room</th>
@@ -133,16 +133,24 @@ export function RoomsPage() {
                   {group.rooms.map(room => (
                     <tr key={room.id} className={room.isActive ? undefined : s.rowInactive}>
                       <th scope="row" className={s.roomCell}>
-                        {/* The colour never stands alone: the name is always beside it. */}
-                        <span className={s.swatch} style={{ background: room.colour }} aria-hidden />
-                        <span>
-                          {room.name}
-                          {room.requiresApproval && (
-                            <>
-                              {' '}
-                              <Badge tone="pending">needs approval</Badge>
-                            </>
-                          )}
+                        {/*
+                          The flex lives on an inner span, not on the <th>.
+                          `display: flex` on a table cell takes it out of the
+                          table layout, and with a fixed column layout the
+                          names then wrapped mid-phrase ("Meeting / Room C").
+                        */}
+                        <span className={s.roomCellInner}>
+                          {/* The colour never stands alone: the name is always beside it. */}
+                          <span className={s.swatch} style={{ background: room.colour }} aria-hidden />
+                          <span>
+                            {room.name}
+                            {room.requiresApproval && (
+                              <>
+                                {' '}
+                                <Badge tone="pending">needs approval</Badge>
+                              </>
+                            )}
+                          </span>
                         </span>
                       </th>
                       <td>{room.capacity}</td>

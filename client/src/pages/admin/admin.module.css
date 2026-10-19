@@ -34,6 +34,43 @@
   font-size: var(--text-sm);
 }
 
+/*
+ * Rooms are listed in one table PER LOCATION, and each sized its columns to
+ * its own contents — so "Seats" sat in a different place in every group and
+ * the eye had to find the columns again at each heading. A fixed layout with
+ * declared widths makes the groups line up as one list.
+ *
+ * Scoped to the rooms table so other admin tables, which have different
+ * columns, are unaffected.
+ */
+.roomsTable {
+  table-layout: fixed;
+}
+.roomsTable th:nth-child(1),
+.roomsTable td:nth-child(1) {
+  width: 30%;
+}
+.roomsTable th:nth-child(2),
+.roomsTable td:nth-child(2) {
+  width: 7%;
+}
+.roomsTable th:nth-child(3),
+.roomsTable td:nth-child(3) {
+  width: 12%;
+}
+.roomsTable th:nth-child(4),
+.roomsTable td:nth-child(4) {
+  width: 27%;
+}
+.roomsTable th:nth-child(5),
+.roomsTable td:nth-child(5) {
+  width: 9%;
+}
+/* The actions column takes what is left and stays hard right. */
+.roomsTable td:nth-child(6) {
+  text-align: right;
+}
+
 .table th,
 .table td {
   padding: var(--space-3) var(--space-4);
@@ -70,7 +107,12 @@
   opacity: 0.6;
 }
 
-.roomCell {
+/*
+ * The cell stays a cell. `display: flex` on a <th> removes it from the table
+ * formatting context, which with a fixed column layout made room names wrap
+ * mid-phrase. The flex is on the inner wrapper instead.
+ */
+.roomCellInner {
   display: flex;
   gap: var(--space-3);
   align-items: center;

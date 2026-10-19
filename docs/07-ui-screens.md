@@ -18,7 +18,8 @@
 ## 2. Visual language
 
 - **Typography:** one system font stack; three sizes (14 / 16 / 24) plus a 12 px caption.
-- **Colour:** a neutral grey scale, one accent for primary actions, plus semantic green /
+- **Colour:** a neutral grey scale, a brand primary (`#1E8238`) for primary actions and a brand
+  secondary (`#F3A712`) used as a fill, plus semantic teal /
   amber / red used only for status. Room colours come from a fixed 10-hue palette chosen for
   distinguishability including for the common forms of colour blindness.
 - **Dark mode:** supported via CSS custom properties and `prefers-color-scheme`.
@@ -419,8 +420,10 @@ CSS Modules, scoped per component, over design tokens in `styles/tokens.css`:
 
 ```css
 :root {
-  --color-surface: #ffffff;  --color-text: #0f172a;  --color-accent: #2563eb;
-  --room-hue-1: #2563eb;     /* 10-hue palette, colour-blind safe */
+  --color-surface: #ffffff;  --color-text: #11161f;
+  --color-accent: #1e8238;   /* brand primary   */
+  --color-secondary: #f3a712;/* brand secondary */
+  --room-1: #2f5fd0;         /* 10-hue palette, colour-blind safe */
 }
 :root:not([data-theme="light"]) { @media (prefers-color-scheme: dark) { … } }
 :root[data-theme="dark"] { … }
@@ -428,6 +431,36 @@ CSS Modules, scoped per component, over design tokens in `styles/tokens.css`:
 
 Dark mode follows the system preference with a manual override. Room colours always appear
 alongside the room name, never as the sole carrier of meaning (NFR-5).
+
+#### Brand colours
+
+**Primary `#1E8238`** · **Secondary `#F3A712`**
+
+Measured rather than assumed, because the axe tests enforce WCAG AA:
+
+| Pairing | Ratio | |
+|---|---:|---|
+| `#1E8238` with white text | 4.88:1 | ok |
+| `#1E8238` as text on white | 4.88:1 | ok |
+| `#1E8238` as text on the page background | 4.55:1 | ok |
+| `#1E8238` on the dark surface | 3.51:1 | **not ok for text** — dark mode uses `#5cbb7b` |
+| `#F3A712` with white text | 2.03:1 | **never do this** |
+| `#F3A712` as text on white | 2.03:1 | **never do this** |
+| `#F3A712` with dark text | 8.93:1 | ok |
+
+**The secondary is a fill, not an ink.** Anywhere the amber has to carry words on a light
+background, use `--color-secondary-ink` (`#8a5a00`, 5.9:1), which is the same hue darkened
+until it reads. `--color-secondary-on` is what goes *on* the amber, and it is never
+`--color-text-inverse`.
+
+Two consequences worth stating, because both look like mistakes otherwise:
+
+- **Success leans teal** (`#0f6e52`), not the brand green. With a green primary, a green
+  "Confirmed" badge beside a green button reads as more branding rather than as a state.
+  Shifting the hue keeps the meaning legible without giving up the convention that success is
+  green.
+- **The now-line is amber, not red.** "It is twenty past eleven" is not an error, and the red
+  it used to use is the same colour as a failed booking and a destructive button.
 
 ### Testing the UI
 
