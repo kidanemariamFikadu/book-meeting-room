@@ -154,17 +154,75 @@ describe('notifying approvers', () => {
     expect(sent!.attachments ?? []).toHaveLength(0)
   })
 
-  /** BR-A8: an admin booking the room directly needs no approval at all. */
-  it('BR-A8: an admin booking the room is auto-confirmed', async () => {
+  /**
+   * T-188 / BR-A8: an admin booking the room directly needs no approval.
+   *
+   * This test used to assert the OPPOSITE of its own name — it expected
+   * PENDING_APPROVAL and carried a comment calling BR-A8 post-v1, which the
+   * specification does not say. The rule was simply never implemented, and
+   * the mismatched test made it look deliberate.
+   *
+   * The cost was a deadlock. The request is created in the admin's own name,
+   * BR-A7 then hides it from their queue because nobody approves their own
+   * request, and with one admin it waits unseen until it expires. Reported
+   * from real use: a booking visibly "awaiting approval" on the calendar and
+   * an approvals page reading "Nothing waiting".
+   */
+  it('T-188: an admin booking an approval room is confirmed outright', async () => {
     const res = await admin.post('/api/v1/bookings', {
       roomId: fx.hqRoomId,
       title: 'Admin booking',
       startsAt: at(`${DAY}T14:00`),
       endsAt: at(`${DAY}T15:00`),
     })
+
     expect(res.status).toBe(201)
-    // Still pending: the rule is about the ROOM, not the booker. Noted here
-    // because BR-A8 is listed as post-v1 and is deliberately not implemented.
+    expect(res.body.data.status).toBe('CONFIRMED')
+
+    // And nothing is left waiting for a decision nobody can give.
+    const queue = await admin.get('/api/v1/approvals')
+    expect(queue.body.data).toHaveLength(0)
+  })
+
+  it('an owner booking an approval room is confirmed outright too', async () => {
+    const res = await owner.post('/api/v1/bookings', {
+      roomId: fx.hqRoomId,
+      title: 'Owner booking',
+      startsAt: at(`${DAY}T15:00`),
+      endsAt: at(`${DAY}T16:00`),
+    })
+
+    expect(res.status).toBe(201)
+    expect(res.body.data.status).toBe('CONFIRMED')
+  })
+
+  /**
+   * Scoped to the LOCATION, not to the role. A London admin holds no
+   * authority over an Addis room, so their booking is a real request for an
+   * Addis admin to answer — and auto-approving it would let any admin bypass
+   * every other site's approval rule.
+   */
+  it('BR-L1: an admin booking outside the locations they administer still requests', async () => {
+    const res = await londonAdmin.post('/api/v1/bookings', {
+      roomId: fx.hqRoomId,
+      title: 'Out of scope',
+      startsAt: at(`${DAY}T16:00`),
+      endsAt: at(`${DAY}T17:00`),
+    })
+
+    expect(res.status).toBe(201)
+    expect(res.body.data.status).toBe('PENDING_APPROVAL')
+  })
+
+  it('an employee still has to ask', async () => {
+    const res = await employee.post('/api/v1/bookings', {
+      roomId: fx.hqRoomId,
+      title: 'Employee booking',
+      startsAt: at(`${DAY}T17:00`),
+      endsAt: at(`${DAY}T18:00`),
+    })
+
+    expect(res.status).toBe(201)
     expect(res.body.data.status).toBe('PENDING_APPROVAL')
   })
 
@@ -267,18 +325,26 @@ describe('approving', () => {
     expect(sent!.attachments?.[0]?.contentType).toContain('method=REQUEST')
   })
 
-  /** T-187. The whole point of approval is a second pair of eyes. */
+  /**
+   * T-187. The whole point of approval is a second pair of eyes.
+   *
+   * The requester here is the LONDON admin asking for an Addis room. Since
+   * BR-A8 an in-scope admin's own booking is confirmed outright and never
+   * becomes a request at all, so the only way an admin still holds a pending
+   * request of their own is one outside the locations they administer —
+   * which is exactly the case where a second pair of eyes is the point.
+   */
   it('T-187: nobody can approve their own request, whatever their role', async () => {
-    // An owner asks for the room themselves.
-    const res = await owner.post('/api/v1/bookings', {
+    const res = await londonAdmin.post('/api/v1/bookings', {
       roomId: fx.hqRoomId,
       title: 'My own request',
       startsAt: at(`${DAY}T09:00`),
       endsAt: at(`${DAY}T10:00`),
     })
+    expect(res.body.data.status).toBe('PENDING_APPROVAL')
     const id = res.body.data.id
 
-    const attempt = await owner.post(`/api/v1/approvals/${id}/approve`, {})
+    const attempt = await londonAdmin.post(`/api/v1/approvals/${id}/approve`, {})
     expect(attempt.status).toBe(403)
     expect(attempt.body.error.message).toMatch(/your own request/i)
 
