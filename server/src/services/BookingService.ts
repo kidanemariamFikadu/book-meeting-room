@@ -54,6 +54,54 @@ import { loadRoomContext, type RoomContext } from './AvailabilityService.js'
  */
 const EXCLUSION_VIOLATION = '23P01'
 const OVERLAP_CONSTRAINT = 'bookings_no_overlap'
+const DEADLOCK_DETECTED = '40P01'
+
+/**
+ * A deadlock, which PostgreSQL resolves by aborting one transaction.
+ *
+ * Found by the load test at 25 simultaneous attempts on ONE slot: well above
+ * the 12 that T-20 exercises, every attempt came back 500 after thirteen
+ * seconds. Not a timeout — SQLSTATE 40P01.
+ *
+ * It happens because a conflicting insert WAITS on the exclusion constraint
+ * rather than failing immediately, and with enough waiters on overlapping
+ * ranges the wait graph forms a cycle: A holds a lock B wants while waiting
+ * for one B holds. PostgreSQL breaks the cycle by killing one of them.
+ *
+ * The victim's transaction is rolled back entirely, which makes it safe to
+ * retry — nothing was written. On the retry the winner has usually committed,
+ * so the constraint fires cleanly and the caller gets the 409 they should
+ * have had in the first place.
+ */
+function isDeadlock(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null) return false
+  const candidate = err as { code?: string; message?: string }
+  if (candidate.code === DEADLOCK_DETECTED) return true
+  const message = typeof candidate.message === 'string' ? candidate.message : ''
+  return message.includes(DEADLOCK_DETECTED) || message.includes('deadlock detected')
+}
+
+/** Enough to clear a cycle; beyond this something else is wrong. */
+const DEADLOCK_RETRIES = 3
+
+/**
+ * Runs a booking write, retrying a deadlock victim.
+ *
+ * The jitter matters: a fixed backoff makes the same set of transactions
+ * collide again in the same order, which reproduces the deadlock instead of
+ * resolving it.
+ */
+async function withDeadlockRetry<T>(run: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await run()
+    } catch (err) {
+      if (!isDeadlock(err) || attempt >= DEADLOCK_RETRIES) throw err
+      const backoffMs = 25 * 2 ** attempt + Math.random() * 25
+      await new Promise(resolve => setTimeout(resolve, backoffMs))
+    }
+  }
+}
 
 function isOverlapViolation(err: unknown): boolean {
   if (typeof err !== 'object' || err === null) return false
@@ -378,7 +426,8 @@ export async function create(
   }
 
   try {
-    const created = await prisma.$transaction(
+    const created = await withDeadlockRetry(() =>
+      prisma.$transaction(
       async tx => {
         const requiresApproval = ctx.room.requiresApproval
         const status: BookingStatus = requiresApproval ? 'PENDING_APPROVAL' : 'CONFIRMED'
@@ -463,14 +512,23 @@ export async function create(
 
         return booking
       },
-      TRANSACTION_OPTIONS,
+        TRANSACTION_OPTIONS,
+      ),
     )
 
     return created
   } catch (err) {
-    // The constraint fired between our check and our insert: another request
-    // won the race. Same 409 the pre-check would have produced (BR-C2).
-    if (isOverlapViolation(err)) {
+    /*
+     * The constraint fired between our check and our insert: another request
+     * won the race. Same 409 the pre-check would have produced (BR-C2).
+     *
+     * A deadlock that survived every retry is treated the same way. In this
+     * code path the only thing transactions contend over is the slot, so
+     * "somebody else is booking this" is the true answer — and far more use
+     * than the 500 the caller would otherwise get, which tells them nothing
+     * and invites them to try again immediately.
+     */
+    if (isOverlapViolation(err) || isDeadlock(err)) {
       const conflicts = await findOverlapping(prisma, ctx.room.id, interval.start, interval.end)
       throw new BookingConflictError(conflicts.map(c => describeConflict(actor, ctx, c)))
     }
@@ -819,7 +877,8 @@ export async function move(
   }
 
   try {
-    return await prisma.$transaction(
+    return await withDeadlockRetry(() =>
+      prisma.$transaction(
       async tx => {
         /*
          * When the booking belongs to a series, moving it makes this occurrence
@@ -884,10 +943,13 @@ export async function move(
 
         return row
       },
-      TRANSACTION_OPTIONS,
+        TRANSACTION_OPTIONS,
+      ),
     )
   } catch (err) {
-    if (isOverlapViolation(err)) {
+    // As in create: an exhausted deadlock is contention over this slot, and
+    // saying so is more use than a 500.
+    if (isOverlapViolation(err) || isDeadlock(err)) {
       const conflicts = await findOverlapping(prisma, targetRoomId, start, end, id)
       throw new BookingConflictError(conflicts.map(c => describeConflict(actor, targetCtx, c)))
     }

@@ -38,7 +38,9 @@
     "test:coverage": "vitest run --coverage",
     "db:test:setup": "prisma migrate deploy",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "bootstrap-owner": "tsx scripts/bootstrap-owner.ts",
+    "load-test": "tsx scripts/load-test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

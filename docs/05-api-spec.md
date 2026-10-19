@@ -130,6 +130,30 @@ listed bookings are **not** touched; the admin must still resolve them.
 ### `POST /api/v1/rooms/:id/activate`
 Admin. `200`.
 
+### `GET /api/v1/rooms/:id/closures` · `POST` · `DELETE /api/v1/rooms/:id/closures/:closureId`
+Closures take a room out of service: maintenance, a private event, a burst pipe (BR-R6).
+
+Reading is open to any authenticated user, since the calendar shows closures to everyone
+anyway. Creating and deleting need `closure:manage` and are location-scoped like every other
+room mutation.
+
+`POST` takes `{ "startsAt": "<ISO>", "endsAt": "<ISO>", "reason": "Air conditioning repair" }`.
+The **reason is required**, minimum three characters, for the same reason as BR-M5: whoever
+hits the closure is told why, so it does not become a question for the office admin.
+
+- `409` if any booking already sits in that period, naming how many. A closure that silently
+  cancelled meetings would be a worse surprise than one that refuses (as BR-R4).
+- `409` if an existing closure overlaps, enforced by the `room_closures_no_overlap`
+  constraint rather than a read-then-write.
+
+Booking into a closure returns `409 CLOSURE_CONFLICT` quoting the reason.
+
+### `GET /metrics`
+**Not under `/api/v1`**, and not public — see [09 §5](09-configuration.md). A monitoring system
+authenticates with `Authorization: Bearer $METRICS_TOKEN`; a signed-in owner may also read it.
+Everyone else gets **`404`, not `403`**, so an unauthenticated caller is not told the endpoint
+exists.
+
 ### Closures
 `GET /api/v1/rooms/:id/closures` · `POST /api/v1/rooms/:id/closures`
 (`{ startsAt, endsAt, reason }`) · `DELETE /api/v1/closures/:id`.

@@ -241,6 +241,52 @@ describe('concurrency', () => {
     expect(rows).toHaveLength(1)
   })
 
+  /**
+   * The same guarantee at a contention level that DEADLOCKS.
+   *
+   * Found by scripts/load-test.ts: at 25 simultaneous attempts on one slot —
+   * double what T-20 exercises — every single one came back 500 after
+   * thirteen seconds. Not a timeout, but PostgreSQL SQLSTATE 40P01.
+   *
+   * A conflicting insert waits on the exclusion constraint rather than
+   * failing at once, and with enough waiters on overlapping ranges the wait
+   * graph forms a cycle, which PostgreSQL breaks by killing one transaction.
+   * The victim is rolled back completely, so it is safe to retry, and on the
+   * retry the winner has committed and the constraint fires cleanly.
+   *
+   * 25 rather than 12 because 12 did not reproduce it. A regression test for
+   * a concurrency bug has to run at the concurrency that caused it.
+   */
+  it('T-20b: 25 simultaneous attempts deadlock internally but never surface a 500', async () => {
+    const slot = { startsAt: at(`${DAY}T16:00`), endsAt: at(`${DAY}T17:00`) }
+
+    const attempts = await Promise.all(
+      Array.from({ length: 25 }, (_, i) =>
+        book(employee, { roomId: fx.hqRoomId, title: `Crowd ${i}`, ...slot }),
+      ),
+    )
+
+    const created = attempts.filter(r => r.status === 201)
+    const conflicted = attempts.filter(r => r.status === 409)
+    const broken = attempts.filter(r => r.status >= 500)
+
+    // Still exactly one winner: the constraint is the guarantee, and a
+    // deadlock retry must not be able to produce a second booking.
+    expect(created).toHaveLength(1)
+    // Every loser gets an answer they can act on.
+    expect(broken, 'a 500 means a deadlock escaped as an unhandled error').toHaveLength(0)
+    expect(conflicted).toHaveLength(24)
+
+    const rows = await prisma.booking.findMany({
+      where: {
+        roomId: fx.hqRoomId,
+        startsAt: slot.startsAt,
+        status: { in: ['CONFIRMED', 'PENDING_APPROVAL'] },
+      },
+    })
+    expect(rows).toHaveLength(1)
+  })
+
   /** T-22. A rolled-back booking must leave nothing behind (BR-N1). */
   it('T-22: a conflicting attempt writes no audit row and no email', async () => {
     const slot = { startsAt: at(`${DAY}T14:00`), endsAt: at(`${DAY}T15:00`) }

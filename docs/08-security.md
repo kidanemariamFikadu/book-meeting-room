@@ -161,7 +161,11 @@ no location grants is organization-wide, which keeps the single-site case unchan
 - [x] Seed script confirmed to refuse to run with `NODE_ENV=production`
       Verified: `prisma/seed.ts` exits when `NODE_ENV=production`.
 - [ ] Default demo accounts absent from the production database
-- [ ] First owner account created through a one-time bootstrap command, not a seeded password
+- [x] First owner account created through a one-time bootstrap command, not a seeded password
+      `npm run bootstrap-owner` creates the organization and its first owner interactively.
+      It refuses once an owner exists, so it cannot quietly mint a second one — which is
+      exactly what an attacker with shell access would want. The password is typed, never
+      passed as an argument, which would land in shell history, the process list and CI logs.
 - [ ] Rate limits verified live, not just in tests
 - [x] `npm audit --omit=dev` clean at high and critical
       Verified: `npm audit --omit=dev` reports **0 vulnerabilities**. Reaching that needed nodemailer 6 → 10 (four high advisories) and an `overrides` pin of `deepmerge-ts`, which is reached through the Prisma CLI.
