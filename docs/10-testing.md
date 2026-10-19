@@ -206,13 +206,23 @@ Two ordering hazards have bitten here, and both are worth recognising:
   roughly half the time for a reason unconnected to the defect they covered. **Select by
   recipient or template, never by position.**
 
-- **"Worker exited unexpectedly".** On a machine low on free memory (a browser open
-  alongside, or the Playwright suite having just run), a vitest worker is occasionally killed
-  outright. The run then reports a *failure* in whichever file that worker held — most often
-  `approvals.test.ts`, simply because of where it falls in the order — even though that file
-  passes every time on its own. **This is capacity, not a defect**: check for the
-  "Worker exited unexpectedly" line before investigating the named file, and re-run with
-  less competing for the machine. It is not known to occur in CI.
+- **"Worker exited unexpectedly" — known issue, not root-caused.** On a machine short of free
+  memory (~2 GB, browser open), a vitest worker is intermittently killed with Windows status
+  `0xC0000409`: a *native* fail-fast, with no JavaScript error and no V8 heap message. The
+  native code in this suite is Prisma's query engine and `@node-rs/argon2`, so the crash is
+  below our code. The run then reports a failure in whichever file that worker held — most
+  often `approvals.test.ts`, purely because of where it falls in the order, though it passes
+  every time on its own.
+
+  **If you see that line, re-run before believing the named failure.** The suite passes
+  311/311 when the machine has room.
+
+  Things tried, recorded so they are not tried again: `--max-old-space-size` made no
+  difference, which is consistent with this not being a V8 heap limit; the `threads` pool is
+  *worse*, because one process holds every file and the same crash takes the whole run.
+  `forks` with `maxForks: 1` is kept because it contains the damage to one file. Not observed
+  in CI, which has a machine to itself — if it appears there, raise the runner's memory
+  before investigating the test.
 
 ## 5. End-to-end journeys
 

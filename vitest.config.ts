@@ -20,6 +20,26 @@ export default defineConfig({
      * a single heap — which trades an occasional killed worker for a steadily
      * growing one, and when it does die it takes the entire run with it.
      */
+    /*
+     * One worker process at a time, each a fresh fork.
+     *
+     * KNOWN ISSUE, not yet root-caused. On a developer machine short of free
+     * memory (~2 GB, browser open), a worker is intermittently killed with
+     * Windows status 0xC0000409 — a native fail-fast, with no JavaScript
+     * error and no V8 heap message. The native code in this suite is Prisma's
+     * query engine and @node-rs/argon2, so the crash is below our code; the
+     * file it happens to be running is not at fault, and passes on its own.
+     *
+     * `forks` is kept deliberately. The `threads` pool shares one process, so
+     * the same crash takes the ENTIRE run with it; forking contains it to a
+     * single file, which is at least legible. Capping the pool at one keeps
+     * peak memory down, and an explicit --max-old-space-size made no
+     * difference (consistent with this not being a V8 heap limit).
+     *
+     * See docs/10-testing.md. The suite passes 311/311 when the machine has
+     * room; if you see "Worker exited unexpectedly", re-run before believing
+     * the named failure.
+     */
     pool: 'forks',
     poolOptions: { forks: { minForks: 1, maxForks: 1 } },
     include: ['server/tests/**/*.test.ts', 'shared/tests/**/*.test.ts'],

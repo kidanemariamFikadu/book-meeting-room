@@ -245,6 +245,32 @@ For assumption A1 (≤ 500 users, ≤ 50 rooms): 1 vCPU and 512 MB of RAM for th
 managed PostgreSQL instance. This is a modest workload; the database will be idle most of the
 day.
 
+### Query plans at volume
+
+Reviewed against **140,000 bookings** (roughly three years for eight rooms), by loading
+synthetic rows and reading `EXPLAIN (ANALYZE, BUFFERS)`. Two findings, both now fixed by
+migration `20261019060444_booking_endsat_indexes`:
+
+| Query | Before | After |
+|-------|--------|-------|
+| Day view (every calendar load) | 12.8 ms, 1203 buffers | **0.5 ms, 41 buffers** |
+| Retention sweep, steady state | full table scan, hourly | **index scan, 4 buffers** |
+
+The cause is worth remembering, because it is easy to reintroduce. Overlap queries ask for
+`startsAt < dayEnd AND endsAt > dayStart`. **Only the first range predicate can bound an
+index scan**, and `startsAt < dayEnd` is open-ended backwards — so on an index led by
+`startsAt` the scan covered the room's entire history and filtered the result. Leading with
+`endsAt` bounds it to current and future bookings, which is the small end of the table.
+
+The retention sweep's steady state is finding *nothing* to delete, once a pass has caught up.
+Without an index on `endsAt` that is a full table scan every hour, forever — the cost of a
+sweep that does nothing was higher than one that does something.
+
+These were measured on a disposable copy of the data; the synthetic rows were removed
+afterwards. Re-run the exercise if the access patterns change, and keep
+`pg_stat_user_indexes.idx_scan` in mind: an index with no scans is paying write cost for
+nothing.
+
 ## 4. Backup and restore
 
 | Item | Policy |
