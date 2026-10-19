@@ -53,6 +53,13 @@ export function CalendarPage() {
       start: sel.start,
       end: sel.end,
       timezone: data!.timezone,
+      /*
+       * Carried into the dialog so it can say the slot will have to wait.
+       * Without it the button read "Book room" and the result was a pending
+       * request — the one moment the person could have chosen a different
+       * room instead, and they were not told.
+       */
+      requiresApproval: room.requiresApproval,
     })
   }
 

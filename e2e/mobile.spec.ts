@@ -238,3 +238,61 @@ test.describe('E-09 mobile', () => {
     }
   })
 })
+
+/**
+ * Reported from use: on a narrow screen the calendar's sticky room column
+ * painted straight over the booking dialog.
+ *
+ * The column declared `z-index: 2` and the dialog declared nothing at all,
+ * and a positioned element with a z-index beats one with `auto` however late
+ * it appears in the DOM. It was wrong at every width — only wide enough to
+ * notice once the dialog spanned a narrow screen and crossed the column.
+ */
+test.describe('stacking', () => {
+  test('the booking dialog covers the calendar, not the other way round', async ({ page }) => {
+    await signIn(page, ACCOUNTS.alice)
+    await goToDate(page, DAY)
+
+    const row = page.getByRole('grid').first()
+    const box = await row.boundingBox()
+    await row.tap({ position: { x: box!.width * 0.4, y: box!.height / 2 } })
+
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+
+    /*
+     * Asked of the browser, not of the pixels: what is actually on top at a
+     * point inside the dialog that also lies over the room column?
+     */
+    const dialogBox = (await dialog.boundingBox())!
+    const topMost = await page.evaluate(
+      ({ x, y }) => {
+        const el = document.elementFromPoint(x, y)
+        return el?.closest('[role="dialog"]') ? 'dialog' : (el?.className ?? 'unknown').toString()
+      },
+      { x: dialogBox.x + 24, y: dialogBox.y + dialogBox.height / 2 },
+    )
+
+    expect(topMost, 'the calendar must not paint over the dialog').toBe('dialog')
+  })
+
+  test('the room column does not sit above the drawer either', async ({ page }) => {
+    await signIn(page, ACCOUNTS.alice)
+    await goToDate(page, DAY)
+
+    await page.getByRole('button', { name: 'Main menu' }).click()
+    const nav = page.getByRole('navigation', { name: 'Main' })
+    await expect(nav).toBeVisible()
+
+    const navBox = (await nav.boundingBox())!
+    const topMost = await page.evaluate(
+      ({ x, y }) => {
+        const el = document.elementFromPoint(x, y)
+        return el?.closest('nav, aside') ? 'sidebar' : (el?.className ?? 'unknown').toString()
+      },
+      { x: navBox.x + navBox.width / 2, y: navBox.y + navBox.height / 2 },
+    )
+
+    expect(topMost, 'the calendar must not paint over the navigation').toBe('sidebar')
+  })
+})

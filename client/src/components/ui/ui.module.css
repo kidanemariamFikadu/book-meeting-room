@@ -320,6 +320,7 @@
 .overlay {
   position: fixed;
   inset: 0;
+  z-index: var(--z-modal);
   background: rgb(8 11 16 / 55%);
   animation: fade var(--duration-base) ease-out;
 }
@@ -330,6 +331,7 @@
 }
 .modal {
   position: fixed;
+  z-index: var(--z-modal);
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
@@ -387,7 +389,7 @@
   position: fixed;
   right: var(--space-4);
   bottom: var(--space-4);
-  z-index: 60;
+  z-index: var(--z-toast);
   display: grid;
   gap: var(--space-2);
   max-width: calc(100vw - 32px);

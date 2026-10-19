@@ -19,7 +19,7 @@
   position: absolute;
   top: var(--space-2);
   left: var(--space-2);
-  z-index: 60;
+  z-index: var(--z-skip-link);
   padding: var(--space-2) var(--space-3);
   color: var(--color-text);
   background: var(--color-surface);
@@ -38,7 +38,7 @@
   top: 0;
   bottom: 0;
   left: 0;
-  z-index: 50;
+  z-index: var(--z-sidebar);
   display: flex;
   flex-direction: column;
   width: var(--sidebar-width);
@@ -149,7 +149,7 @@
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 40;
+  z-index: var(--z-topbar);
   display: flex;
   gap: var(--space-2);
   align-items: center;
@@ -191,7 +191,7 @@
 .scrim {
   position: fixed;
   inset: 0;
-  z-index: 45;
+  z-index: var(--z-scrim);
   background: rgb(0 0 0 / 45%);
 }
 
@@ -287,7 +287,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
-  z-index: 50;
+  z-index: var(--z-dropdown);
 }
 .menuLabel {
   padding: var(--space-2) var(--space-3) var(--space-1);
