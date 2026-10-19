@@ -8,12 +8,13 @@
  */
 
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { Building2, Check, ChevronDown, LogOut, MapPin, Menu, User } from 'lucide-react'
+import { Building2, Check, ChevronDown, LogOut, MapPin, Menu, Monitor, Moon, Sun, User } from 'lucide-react'
 import { Suspense, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 
 import { useAuth, usePermissions } from '../../auth/AuthProvider.js'
 import { useLocationScope } from '../../hooks/useLocationScope.js'
+import { useTheme, type ThemeChoice as ThemeChoiceValue } from '../../hooks/useTheme.js'
 import { Button, FullPageSpinner } from '../ui/index.js'
 import s from './AppShell.module.css'
 
@@ -283,6 +284,8 @@ function UserMenu({
             <span className={s.menuRole}>{role.toLowerCase()}</span>
           </div>
           <DropdownMenu.Separator className={s.menuSeparator} />
+          <ThemeChoice />
+          <DropdownMenu.Separator className={s.menuSeparator} />
           <DropdownMenu.Item className={s.menuItem} onSelect={() => navigate('/account')}>
             <span className={s.menuCheck} />
             <span className={s.menuItemName}>Account</span>
@@ -296,6 +299,51 @@ function UserMenu({
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
+  )
+}
+
+/**
+ * Light, dark, or follow the machine.
+ *
+ * In the account menu because that is where people look for a preference
+ * about themselves, and as a RADIO GROUP because the three are exclusive and
+ * which one is active matters — a toggle would hide whether "dark" means
+ * "I chose dark" or "my laptop is dark", and those behave differently at
+ * sunset.
+ */
+function ThemeChoice() {
+  const { choice, select } = useTheme()
+
+  const options: Array<{ value: ThemeChoiceValue; label: string; icon: ReactNode }> = [
+    { value: 'light', label: 'Light', icon: <Sun size={13} aria-hidden /> },
+    { value: 'dark', label: 'Dark', icon: <Moon size={13} aria-hidden /> },
+    { value: 'system', label: 'Match system', icon: <Monitor size={13} aria-hidden /> },
+  ]
+
+  return (
+    <DropdownMenu.RadioGroup
+      value={choice}
+      onValueChange={v => select(v as ThemeChoiceValue)}
+    >
+      <DropdownMenu.Label className={s.menuLabel}>Appearance</DropdownMenu.Label>
+      {options.map(o => (
+        <DropdownMenu.RadioItem
+          key={o.value}
+          value={o.value}
+          className={s.menuItem}
+          /* The menu stays open, so the three can be compared by eye. */
+          onSelect={e => e.preventDefault()}
+        >
+          <span className={s.menuCheck}>
+            <DropdownMenu.ItemIndicator>
+              <Check size={13} aria-hidden />
+            </DropdownMenu.ItemIndicator>
+          </span>
+          <span className={s.menuItemName}>{o.label}</span>
+          <span className={s.menuItemMeta}>{o.icon}</span>
+        </DropdownMenu.RadioItem>
+      ))}
+    </DropdownMenu.RadioGroup>
   )
 }
 

@@ -429,7 +429,12 @@ CSS Modules, scoped per component, over design tokens in `styles/tokens.css`:
 :root[data-theme="dark"] { … }
 ```
 
-Dark mode follows the system preference with a manual override. Room colours always appear
+Dark mode follows the system preference, with a manual override in the account menu:
+**Appearance — Light / Dark / Match system**. The choice is per browser rather than per
+account, because it is about the screen in front of you, and it is applied by a small script
+in `<head>` before the first paint — set in a component, every load would flash the system
+colours first. "Match system" removes the attribute rather than pinning a value, so a machine
+that darkens at sunset still follows along. Room colours always appear
 alongside the room name, never as the sole carrier of meaning (NFR-5).
 
 #### Brand colours

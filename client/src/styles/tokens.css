@@ -52,6 +52,19 @@
   --color-accent-hover: #17682c;
   --color-accent-subtle: #e6f3ea;
   --color-focus: #1e8238;
+  /*
+   * The ink that sits on a SATURATED FILL — a primary button, a danger
+   * button, a filled badge. A token rather than a hardcoded white, because
+   * every such fill inverts between themes: light mode uses dark greens and
+   * reds that need white on them, dark mode uses light ones that need
+   * near-black.
+   *
+   * The primary button had `color: #fff` fixed, so in dark mode it was white
+   * on a light accent — 2.4:1, unreadable. That had been true since before
+   * this palette (the old dark accent was a light blue, 2.5:1); nobody saw it
+   * because the axe tests only ever ran in light mode.
+   */
+  --color-on-fill: #ffffff;
 
   /* Secondary. A fill with dark text on it; see --color-secondary-ink. */
   --color-secondary: #f3a712;
@@ -135,13 +148,20 @@
 
     --color-text: #e8eaf0;
     --color-text-muted: #a3acbb;
-    --color-text-subtle: #7b8494;
+    /*
+     * Lightened from #7b8494, which gave only 4.10:1 on --color-surface-raised
+     * and so failed AA for the hint text inside a dialog. It passed on the
+     * flat surface, which is why it survived: dark mode was never scanned.
+     * This clears 4.5:1 on all three dark surfaces.
+     */
+    --color-text-subtle: #8e97a8;
     --color-text-inverse: #0e1218;
 
     --color-accent: #5cbb7b;
     --color-accent-hover: #7ddba0;
     --color-accent-subtle: #11291b;
     --color-focus: #5cbb7b;
+    --color-on-fill: #0e1218;
 
     /* The amber needs no lightening on a dark surface: 8.4:1 as text. */
     --color-secondary: #f3a712;
@@ -185,12 +205,13 @@
   --color-border-strong: #3d4857;
   --color-text: #e8eaf0;
   --color-text-muted: #a3acbb;
-  --color-text-subtle: #7b8494;
+  --color-text-subtle: #8e97a8;
   --color-text-inverse: #0e1218;
   --color-accent: #5cbb7b;
   --color-accent-hover: #7ddba0;
   --color-accent-subtle: #11291b;
   --color-focus: #5cbb7b;
+  --color-on-fill: #0e1218;
   --color-secondary: #f3a712;
   --color-secondary-hover: #ffc14d;
   --color-secondary-subtle: #332710;
