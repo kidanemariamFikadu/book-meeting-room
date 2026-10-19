@@ -31,7 +31,7 @@
   font-size: var(--text-caption);
 }
 .primary {
-  color: #fff;
+  color: var(--color-on-fill);
   background: var(--color-accent);
   border-color: var(--color-accent);
 }
@@ -47,7 +47,7 @@
   background: var(--color-surface-sunken);
 }
 .danger {
-  color: #fff;
+  color: var(--color-on-fill);
   background: var(--color-danger);
   border-color: var(--color-danger);
 }

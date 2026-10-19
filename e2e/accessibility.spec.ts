@@ -94,6 +94,51 @@ test.describe('axe', () => {
   })
 })
 
+/**
+ * The same scans in DARK mode.
+ *
+ * Every axe test above runs at the default colour scheme, which is light — so
+ * for the whole life of this project the dark palette had never been checked
+ * at all. It is half the colours in the application, and the half a user on a
+ * dark machine actually sees.
+ *
+ * Worth having for its own sake, and doubly so after the brand palette
+ * changed: #1E8238 is only 3.51:1 on the dark surface, so dark mode uses a
+ * lightened #5cbb7b instead. That substitution is exactly the kind of thing
+ * that is easy to get right once and lose later.
+ */
+test.describe('axe in dark mode', () => {
+  test.use({ colorScheme: 'dark' })
+
+  test('the sign-in page has no serious violations in dark mode', async ({ page }) => {
+    await page.goto('/login')
+    expect(describeViolations(await scan(page))).toBe('')
+  })
+
+  test('the calendar has no serious violations in dark mode', async ({ page }) => {
+    await signIn(page, ACCOUNTS.alice)
+    await goToDate(page, DAY)
+    expect(describeViolations(await scan(page))).toBe('')
+  })
+
+  test('the booking dialog has no serious violations in dark mode', async ({ page }) => {
+    await signIn(page, ACCOUNTS.alice)
+    await goToDate(page, DAY)
+    await clickSlot(page, page.getByRole('grid').first(), 0.4)
+    expect(describeViolations(await scan(page))).toBe('')
+  })
+
+  test('the admin screens have no serious violations in dark mode', async ({ page }) => {
+    await signIn(page, ACCOUNTS.owner)
+
+    for (const path of ['/admin/rooms', '/admin/locations', '/admin/users', '/admin/settings']) {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      expect(describeViolations(await scan(page)), `violations on ${path}`).toBe('')
+    }
+  })
+})
+
 test.describe('E-08 keyboard only', () => {
   /** The whole sign-in and booking flow, without touching the mouse. */
   test('a booking can be made using only the keyboard', async ({ page }) => {
