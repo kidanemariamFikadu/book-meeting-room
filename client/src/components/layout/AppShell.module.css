@@ -1,101 +1,241 @@
+/*
+ * The application shell: a fixed sidebar, a top bar, and the page.
+ *
+ * The sidebar is dark in BOTH themes. It is a frame around the work rather
+ * than part of the page, and keeping it constant means the thing you navigate
+ * by does not shift underneath you when the theme changes.
+ *
+ * Specification: docs/07-ui-screens.md section 3.
+ */
+
 .shell {
+  --sidebar-width: 15.5rem;
   min-height: 100dvh;
   background: var(--color-bg);
 }
 
+/* ---- Skip link ---- */
 .skipLink {
   position: absolute;
-  left: -9999px;
-}
-.skipLink:focus {
-  left: var(--space-4);
   top: var(--space-2);
-  z-index: 70;
+  left: var(--space-2);
+  z-index: 60;
   padding: var(--space-2) var(--space-3);
-  background: var(--color-surface-raised);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-}
-
-.bar {
-  position: sticky;
-  top: 0;
-  z-index: 40;
+  color: var(--color-text);
   background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  /* Off-screen until focused, rather than hidden: it has to be reachable. */
+  transform: translateY(-200%);
+}
+.skipLink:focus-visible {
+  transform: none;
 }
 
-.barInner {
+/* ---- Sidebar ---- */
+.sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: var(--sidebar-width);
+  background: var(--color-sidebar);
+  border-right: 1px solid var(--color-sidebar-border);
+}
+
+.sidebarBrand {
   display: flex;
   gap: var(--space-2);
   align-items: center;
-  max-width: 84rem;
-  margin: 0 auto;
-  padding: var(--space-2) var(--space-4);
-  min-height: 54px;
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-sidebar-border);
+}
+
+.brand {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+  padding: var(--space-1);
+  font-size: var(--text-base);
+  font-weight: 650;
+  color: var(--color-sidebar-text-strong);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+.brandName {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.drawerClose {
+  display: none;
+  padding: var(--space-2);
+  color: var(--color-sidebar-text);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+}
+
+/* ---- Navigation ---- */
+.nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3);
+  overflow-y: auto;
+}
+
+.navHeading {
+  margin: var(--space-4) var(--space-3) var(--space-1);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--color-sidebar-heading);
+  text-transform: uppercase;
+}
+
+.navItem {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  /* 40px tall: a comfortable target, and the same height as a form control. */
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-sidebar-text);
+  text-decoration: none;
+  border-radius: var(--radius-md);
+}
+.navItem:hover {
+  color: var(--color-sidebar-text-strong);
+  background: var(--color-sidebar-raised);
+}
+
+/*
+ * The current page. Filled with the brand green rather than merely tinted,
+ * because "where am I" should be answerable from across the room — and the
+ * fill is paired with the label, never colour on its own (NFR-5).
+ */
+.navItemActive,
+.navItemActive:hover {
+  color: var(--color-on-fill);
+  background: var(--color-accent);
+}
+
+.navIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+/* ---- Frame: everything to the right of the sidebar ---- */
+.frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  margin-left: var(--sidebar-width);
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 60px;
+  padding: var(--space-2) var(--space-5);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .spacer {
   flex: 1;
 }
 
-.brand {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--text-sm);
-  font-weight: 650;
+.menuButton {
+  /* Phone only: on a wide screen the sidebar is always there. */
+  display: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
   color: var(--color-text);
   background: none;
-  border: none;
-  border-radius: var(--radius-sm);
-  white-space: nowrap;
-  /*
-   * The organization name is the one item here of unbounded length, so it is
-   * the one that gives way. A flex item defaults to `min-width: auto`, which
-   * means it refuses to shrink below its text and pushes everything after it
-   * along — at 390px that put the account menu off the right-hand edge, where
-   * it could not be reached at all.
-   */
-  min-width: 0;
-  flex-shrink: 1;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
-
-/* The name truncates; the building icon beside it does not. */
-.brand > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.brand > svg {
-  flex-shrink: 0;
-}
-.brand:hover {
+.menuButton:hover {
   background: var(--color-surface-sunken);
 }
 
-.nav {
-  display: flex;
-  gap: var(--space-1);
-  margin-left: var(--space-3);
-}
-.tab {
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-  text-decoration: none;
-  border-radius: var(--radius-sm);
-}
-.tab:hover {
-  background: var(--color-surface-sunken);
-  color: var(--color-text);
-}
-.tabActive {
-  color: var(--color-text);
-  font-weight: 550;
-  background: var(--color-accent-subtle);
+.main {
+  flex: 1;
+  width: 100%;
+  max-width: 84rem;
+  /* 16px side gutter, so nothing touches the edge on a phone. */
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5) var(--space-8);
 }
 
+/* Covers the page behind the drawer. Phone only. */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: rgb(0 0 0 / 45%);
+}
+
+/* ---- Phones and narrow windows ---- */
+@media (max-width: 900px) {
+  .sidebar {
+    /* Off-canvas until asked for, and still in the DOM so the links keep
+       their place in the tab order once it opens. */
+    transform: translateX(-100%);
+    transition: transform var(--duration-base) ease;
+  }
+  .sidebarOpen {
+    transform: none;
+    box-shadow: var(--shadow-md);
+  }
+  .frame {
+    margin-left: 0;
+  }
+  .menuButton,
+  .drawerClose {
+    display: grid;
+  }
+  .topbar {
+    padding: var(--space-2) var(--space-3);
+  }
+  .main {
+    padding: var(--space-5) var(--space-4) var(--space-8);
+  }
+}
+
+@media (max-width: 430px) {
+  .shell {
+    --sidebar-width: 17rem;
+  }
+}
+
+/* The drawer slide is motion; honour a preference against it. */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
+}
+
+/* ---- Top bar controls ---- */
 .switcher {
   display: flex;
   gap: var(--space-2);
@@ -212,97 +352,6 @@
 }
 
 /* ---- Mobile ---- */
-.menuButton {
-  display: none;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  color: var(--color-text);
-  background: none;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-}
-
-.mobileNav {
-  display: grid;
-  gap: 2px;
-  padding: var(--space-2) var(--space-4) var(--space-4);
-  border-top: 1px solid var(--color-border);
-}
-.mobileHeading {
-  margin: var(--space-3) 0 var(--space-1);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-text-subtle);
-}
-.mobileLink {
-  padding: var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--color-text);
-  text-decoration: none;
-  border-radius: var(--radius-sm);
-}
-.mobileLinkActive {
-  background: var(--color-accent-subtle);
-  font-weight: 550;
-}
-
-/* Below 820px the inline tabs would wrap and crowd the switcher, so they move
-   into the menu button instead. */
-@media (max-width: 820px) {
-  .nav {
-    display: none;
-  }
-  .menuButton {
-    display: grid;
-  }
-  .switcherName {
-    max-width: 6rem;
-  }
-
-  /*
-   * The controls on the right must stay reachable: they are how you switch
-   * location, open admin and sign out. They keep their size and the brand
-   * truncates instead.
-   */
-  .switcher,
-  .avatar,
-  .menuButton {
-    flex-shrink: 0;
-  }
-
-  /* A tighter gutter buys back 16px, which at 390px is a whole control. */
-  .barInner {
-    gap: var(--space-1);
-    padding: var(--space-2);
-  }
-}
-
-/*
- * Narrower still. The organization name truncates hard rather than being
- * hidden: `display: none` would take it out of the accessible tree too, and
- * leave the brand button as a bare icon with no accessible name at all.
- * Truncated text is still read in full by a screen reader.
- */
-@media (max-width: 430px) {
-  .switcherName {
-    max-width: 4.5rem;
-  }
-  .brand > span {
-    max-width: 5rem;
-  }
-}
-
-.main {
-  max-width: 84rem;
-  /* 16px side gutter, so nothing touches the edge on a phone. */
-  margin: 0 auto;
-  padding: var(--space-6) var(--space-4) var(--space-8);
-}
-
-/* ---- Auth screens ---- */
 .centred {
   display: grid;
   place-items: center;
@@ -312,4 +361,59 @@
 .centredInner {
   width: 100%;
   max-width: 24rem;
+}
+
+/* ---- Who you are signed in as ---- */
+
+/*
+ * Name and email, not just initials. In an app where an admin can move other
+ * people's meetings, which account you are using is worth stating plainly.
+ */
+.identity {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  max-width: 17rem;
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  text-align: left;
+}
+.identity:hover {
+  background: var(--color-surface-sunken);
+  border-color: var(--color-border);
+}
+
+.identityText {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.identityName {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.identityEmail {
+  overflow: hidden;
+  font-size: var(--text-caption);
+  color: var(--color-text-subtle);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.identityChevron {
+  flex: none;
+  color: var(--color-text-subtle);
+}
+
+/* On a phone the avatar alone has to do: there is no room for the text. */
+@media (max-width: 640px) {
+  .identityText,
+  .identityChevron {
+    display: none;
+  }
 }

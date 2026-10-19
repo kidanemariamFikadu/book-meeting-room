@@ -73,7 +73,41 @@ test.describe('E-01 sign in and book a room', () => {
     await expect(page.getByText('Confirmed').first()).toBeVisible()
 
     await goToDate(page, DAY)
-    await expect(page.getByText('Playwright booking').first()).toBeVisible()
+    /*
+     * Found by its accessible name, not by its visible text.
+     *
+     * This books a single 15-minute slot, and a 15-minute block is about
+     * twenty pixels wide — there is no width in which to print a title, and
+     * no grid scale at which there would be. The block is still a labelled
+     * button carrying the room, the time and the title, which is what a
+     * screen reader announces and what the test should hold the app to.
+     */
+    await expect(
+      page.getByRole('button', { name: /Playwright booking/ }).first(),
+    ).toBeVisible()
+  })
+
+  /** A meeting long enough to print its title does print it. */
+  test('a longer booking shows its title on the grid', async ({ page }) => {
+    await signIn(page, ACCOUNTS.alice)
+    await goToDate(page, DAY)
+
+    // Drag across several slots rather than clicking one, for a block with
+    // room for words in it.
+    const row = page.getByRole('grid').first()
+    const box = await row.boundingBox()
+    await page.mouse.move(box!.x + box!.width * 0.4, box!.y + box!.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box!.x + box!.width * 0.52, box!.y + box!.height / 2, { steps: 8 })
+    await page.mouse.up()
+
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await dialog.getByLabel('Title').fill('Long enough to read')
+    await dialog.getByRole('button', { name: /^Book room$/ }).click()
+
+    await goToDate(page, DAY)
+    await expect(page.getByText('Long enough to read').first()).toBeVisible()
   })
 })
 

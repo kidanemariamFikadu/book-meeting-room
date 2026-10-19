@@ -1,5 +1,12 @@
 /**
- * The application shell: navigation, location switcher, user menu.
+ * The application shell: a fixed sidebar, a top bar, and the page.
+ *
+ * The navigation is a SIDEBAR rather than a row of tabs because this app has
+ * fourteen destinations, ten of them administrative. A horizontal bar could
+ * not hold them, so they lived in a dropdown — which meant the admin screens
+ * were invisible until you went looking, and you could never see where you
+ * were in relation to everything else. A sidebar shows the whole shape of the
+ * application at once and marks your place in it.
  *
  * Admin entries are rendered only for those who have the role, which is a
  * convenience — the server re-checks every request regardless.
@@ -8,9 +15,29 @@
  */
 
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { Building2, Check, ChevronDown, LogOut, MapPin, Menu, Monitor, Moon, Sun, User } from 'lucide-react'
-import { Suspense, useState, type ReactNode } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import {
+  Building2,
+  CalendarDays,
+  CalendarRange,
+  Check,
+  ChevronDown,
+  ClipboardCheck,
+  Cog,
+  DoorOpen,
+  LogOut,
+  Mail,
+  MapPin,
+  Menu,
+  Monitor,
+  Moon,
+  Search,
+  Sun,
+  User,
+  Users,
+  X,
+} from 'lucide-react'
+import { Suspense, useEffect, useState, type ReactNode } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 
 import { useAuth, usePermissions } from '../../auth/AuthProvider.js'
 import { useLocationScope } from '../../hooks/useLocationScope.js'
@@ -21,12 +48,19 @@ import s from './AppShell.module.css'
 export function AppShell() {
   const { user, signOut } = useAuth()
   const perms = usePermissions()
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const [navOpen, setNavOpen] = useState(false)
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+
+  /*
+   * The drawer closes on navigation. On a phone it covers the page, so
+   * leaving it open after a tap would hide the thing you just asked for.
+   */
+  useEffect(() => {
+    setNavOpen(false)
+  }, [pathname])
 
   if (!user) return null
-
-  const close = () => setMobileOpen(false)
 
   return (
     <div className={s.shell}>
@@ -34,33 +68,93 @@ export function AppShell() {
         Skip to content
       </a>
 
-      <header className={s.bar}>
-        <div className={s.barInner}>
+      {/* Covers the page behind the drawer, and closes it when tapped. */}
+      {navOpen && (
+        <div className={s.scrim} onClick={() => setNavOpen(false)} aria-hidden />
+      )}
+
+      <aside className={navOpen ? `${s.sidebar} ${s.sidebarOpen}` : s.sidebar}>
+        <div className={s.sidebarBrand}>
+          <button className={s.brand} onClick={() => navigate('/')}>
+            <Building2 size={20} aria-hidden />
+            <span className={s.brandName}>{user.organization.name}</span>
+          </button>
+          {/* Only reachable while the drawer is open, which is phone-only. */}
+          <button
+            className={s.drawerClose}
+            onClick={() => setNavOpen(false)}
+            aria-label="Close menu"
+          >
+            <X size={18} aria-hidden />
+          </button>
+        </div>
+
+        <nav className={s.nav} aria-label="Main">
+          <NavItem
+            to="/"
+            label="Calendar"
+            icon={<CalendarDays size={17} aria-hidden />}
+            /* The calendar answers to two paths, and the nav must mark the
+               current page on both — "/" from the brand, "/calendar" from
+               every date change. */
+            alsoMatches={['/calendar']}
+          />
+          <NavItem to="/find" label="Find a room" icon={<Search size={17} aria-hidden />} />
+          <NavItem
+            to="/bookings"
+            label="My bookings"
+            icon={<CalendarRange size={17} aria-hidden />}
+          />
+
+          {perms.isAdmin && (
+            <>
+              <p className={s.navHeading}>Admin</p>
+              <NavItem to="/admin/rooms" label="Rooms" icon={<DoorOpen size={17} aria-hidden />} />
+              <NavItem
+                to="/admin/approvals"
+                label="Approvals"
+                icon={<ClipboardCheck size={17} aria-hidden />}
+              />
+              {perms.isOwner && (
+                <NavItem
+                  to="/admin/locations"
+                  label="Locations"
+                  icon={<MapPin size={17} aria-hidden />}
+                />
+              )}
+              {perms.isOwner && (
+                <NavItem to="/admin/users" label="Users" icon={<Users size={17} aria-hidden />} />
+              )}
+              <NavItem to="/admin/emails" label="Email log" icon={<Mail size={17} aria-hidden />} />
+              {perms.isOwner && (
+                <NavItem
+                  to="/admin/settings"
+                  label="Settings"
+                  icon={<Cog size={17} aria-hidden />}
+                />
+              )}
+            </>
+          )}
+
+          <p className={s.navHeading}>You</p>
+          <NavItem to="/account" label="Account" icon={<User size={17} aria-hidden />} />
+        </nav>
+      </aside>
+
+      <div className={s.frame}>
+        <header className={s.topbar}>
           <button
             className={s.menuButton}
-            onClick={() => setMobileOpen(o => !o)}
-            aria-expanded={mobileOpen}
+            onClick={() => setNavOpen(o => !o)}
+            aria-expanded={navOpen}
             aria-label="Main menu"
           >
             <Menu size={18} aria-hidden />
           </button>
 
-          <button className={s.brand} onClick={() => navigate('/')}>
-            <Building2 size={17} aria-hidden />
-            <span>{user.organization.name}</span>
-          </button>
-
-          <nav className={s.nav} aria-label="Main">
-            <Tab to="/" label="Calendar" />
-            <Tab to="/find" label="Find a room" />
-            <Tab to="/bookings" label="My bookings" />
-          </nav>
-
           <div className={s.spacer} />
 
           <LocationSwitcher />
-
-          {perms.isAdmin && <AdminMenu isOwner={perms.isOwner} />}
 
           <UserMenu
             name={user.fullName}
@@ -68,74 +162,62 @@ export function AppShell() {
             role={user.role}
             onSignOut={() => void signOut()}
           />
-        </div>
+        </header>
 
-        {mobileOpen && (
-          <nav className={s.mobileNav} aria-label="Main">
-            <MobileLink to="/" label="Calendar" onClick={close} />
-            <MobileLink to="/find" label="Find a room" onClick={close} />
-            <MobileLink to="/bookings" label="My bookings" onClick={close} />
-            {perms.isAdmin && (
-              <>
-                <p className={s.mobileHeading}>Admin</p>
-                <MobileLink to="/admin/rooms" label="Rooms" onClick={close} />
-                {perms.isOwner && <MobileLink to="/admin/locations" label="Locations" onClick={close} />}
-                {perms.isOwner && <MobileLink to="/admin/users" label="Users" onClick={close} />}
-                {perms.isOwner && <MobileLink to="/admin/settings" label="Settings" onClick={close} />}
-              </>
-            )}
-            <p className={s.mobileHeading}>You</p>
-            <MobileLink to="/account" label="Account" onClick={close} />
-          </nav>
-        )}
-      </header>
-
-      {/*
-        The boundary sits INSIDE the shell, so the navigation and location
-        switcher stay on screen while an on-demand admin chunk loads. Putting
-        it around the whole app would blank the page instead.
-      */}
-      <main className={s.main} id="main">
-        <Suspense fallback={<FullPageSpinner label="Loading page" />}>
-          <Outlet />
-        </Suspense>
-      </main>
+        {/*
+          The boundary sits INSIDE the shell, so the navigation and location
+          switcher stay on screen while an on-demand admin chunk loads. Putting
+          it around the whole app would blank the page instead.
+        */}
+        <main className={s.main} id="main">
+          <Suspense fallback={<FullPageSpinner label="Loading page" />}>
+            <Outlet />
+          </Suspense>
+        </main>
+      </div>
     </div>
   )
 }
 
-function Tab({ to, label }: { to: string; label: string }) {
-  return (
-    <NavLink
-      to={to}
-      end={to === '/'}
-      className={({ isActive }) => (isActive ? `${s.tab} ${s.tabActive}` : s.tab)}
-    >
-      {label}
-    </NavLink>
-  )
-}
-
-function MobileLink({ to, label, onClick }: { to: string; label: string; onClick: () => void }) {
-  return (
-    <NavLink
-      to={to}
-      end={to === '/'}
-      onClick={onClick}
-      className={({ isActive }) => (isActive ? `${s.mobileLink} ${s.mobileLinkActive}` : s.mobileLink)}
-    >
-      {label}
-    </NavLink>
-  )
-}
-
 /**
- * The location switcher.
+ * One destination.
  *
- * Shows each site's CURRENT LOCAL TIME, which is not decoration: in a
- * multi-timezone organization it is the fastest way to see that London is
- * three hours behind before booking something there.
+ * `end` only for "/", so that /bookings/abc still marks "My bookings" as the
+ * place you are — a nav that goes blank as soon as you open a detail page
+ * loses you exactly when you most want to know where you came from.
  */
+function NavItem({
+  to,
+  label,
+  icon,
+  alsoMatches = [],
+}: {
+  to: string
+  label: string
+  icon: ReactNode
+  /** Extra path prefixes that should also mark this item as current. */
+  alsoMatches?: string[]
+}) {
+  const { pathname } = useLocation()
+  const matchedElsewhere = alsoMatches.some(
+    prefix => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  )
+
+  return (
+    <NavLink
+      to={to}
+      end={to === '/'}
+      className={({ isActive }) =>
+        isActive || matchedElsewhere ? `${s.navItem} ${s.navItemActive}` : s.navItem
+      }
+      aria-current={matchedElsewhere ? 'page' : undefined}
+    >
+      <span className={s.navIcon}>{icon}</span>
+      <span>{label}</span>
+    </NavLink>
+  )
+}
+
 function LocationSwitcher() {
   const { locations, selectedId, select, isLoading } = useLocationScope()
   const navigate = useNavigate()
@@ -204,44 +286,6 @@ function LocationSwitcher() {
   )
 }
 
-function AdminMenu({ isOwner }: { isOwner: boolean }) {
-  return (
-    <DropdownMenu.Root>
-      <DropdownMenu.Trigger asChild>
-        <button className={s.switcher}>
-          Admin
-          <ChevronDown size={14} aria-hidden />
-        </button>
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content className={s.menu} align="end" sideOffset={6}>
-          <MenuLink to="/admin/rooms" label="Rooms" />
-          {isOwner && <MenuLink to="/admin/locations" label="Locations" />}
-          {isOwner && <MenuLink to="/admin/users" label="Users" />}
-          {isOwner && <MenuLink to="/admin/settings" label="Organization settings" />}
-          <MenuLink to="/admin/approvals" label="Pending approvals" />
-          <MenuLink to="/admin/emails" label="Email log" />
-          <DropdownMenu.Separator className={s.menuSeparator} />
-          <DropdownMenu.Label className={s.menuLabel}>Coming later</DropdownMenu.Label>
-          <DropdownMenu.Item className={s.menuItemDisabled} disabled>
-            All bookings
-          </DropdownMenu.Item>
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
-  )
-}
-
-function MenuLink({ to, label }: { to: string; label: string }) {
-  const navigate = useNavigate()
-  return (
-    <DropdownMenu.Item className={s.menuItem} onSelect={() => navigate(to)}>
-      <span className={s.menuCheck} />
-      <span className={s.menuItemName}>{label}</span>
-    </DropdownMenu.Item>
-  )
-}
-
 function UserMenu({
   name,
   email,
@@ -265,15 +309,26 @@ function UserMenu({
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
         {/*
-          The initials stay part of the accessible name rather than being
-          hidden from it. Someone driving the page by voice says what they can
-          SEE — "click AB" — so a name of only "Account menu for Alice Bekele"
-          leaves them with nothing to say. Hence visible initials plus a
-          hidden description, giving "AB account menu for Alice Bekele".
+          The accessible name CONTAINS the visible text, so someone driving
+          the page by voice can say what they see — "click Alice Bekele". The
+          initials are decorative here because the name is right beside them;
+          the hidden suffix only adds what the control does.
         */}
-        <button className={s.avatar}>
-          {initials || <User size={15} aria-hidden />}
-          <span className="visually-hidden"> account menu for {name}</span>
+        <button className={s.identity}>
+          <span className={s.avatar} aria-hidden>
+            {initials || <User size={15} />}
+          </span>
+          {/*
+            Name and email are shown, not just the initials. Who you are
+            signed in as matters in an app where an admin acts on other
+            people's meetings, and "AB" does not answer it.
+          */}
+          <span className={s.identityText}>
+            <span className={s.identityName}>{name}</span>
+            <span className={s.identityEmail}>{email}</span>
+          </span>
+          <ChevronDown size={14} aria-hidden className={s.identityChevron} />
+          <span className="visually-hidden"> account menu</span>
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
