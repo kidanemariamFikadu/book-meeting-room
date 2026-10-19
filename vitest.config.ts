@@ -44,7 +44,12 @@ export default defineConfig({
     pool: 'forks',
     minWorkers: 1,
     maxWorkers: 1,
-    include: ['server/tests/**/*.test.ts', 'shared/tests/**/*.test.ts'],
+    include: [
+      'server/tests/**/*.test.ts',
+      'shared/tests/**/*.test.ts',
+      // The design tokens are a contract too: see client/tests/tokens.test.ts.
+      'client/tests/**/*.test.ts',
+    ],
     setupFiles: ['server/tests/setup.ts'],
     testTimeout: 30_000,
     hookTimeout: 60_000,
