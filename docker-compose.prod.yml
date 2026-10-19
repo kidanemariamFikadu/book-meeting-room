@@ -1,0 +1,138 @@
+# RoomBook — production stack.
+#
+#   docker compose -f docker-compose.prod.yml up -d
+#
+# This is a single-host deployment, which suits assumption A1 (<= 500 users,
+# <= 50 rooms). It does NOT include a reverse proxy or TLS: terminate HTTPS in
+# front of this (Caddy, nginx, Traefik, or your platform's load balancer) and
+# set APP_URL to the public https:// address. The application refuses to start
+# in production with a non-HTTPS APP_URL, which is deliberate — every link in
+# every email is built from it.
+#
+# Secrets come from a .env file NEXT TO THIS FILE, read by Compose at the host
+# level. That file is git-ignored and is never copied into the image.
+# Required: POSTGRES_PASSWORD, SESSION_SECRET, APP_URL, SMTP_*.
+
+services:
+  app:
+    image: roombook:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: roombook-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      APP_URL: ${APP_URL:?set APP_URL to the public https:// address}
+      DATABASE_URL: postgresql://roombook:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/roombook?schema=public&connection_limit=20&pool_timeout=20
+      SESSION_SECRET: ${SESSION_SECRET:?generate with node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"}
+      TZ: UTC
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+
+      # Real SMTP. "console" is refused when NODE_ENV=production, so there is
+      # no way to reach production with email silently going nowhere.
+      MAIL_TRANSPORT: smtp
+      SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-RoomBook}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?set MAIL_FROM_ADDRESS}
+
+      # Workers run in this instance. If you ever run a SECOND app container
+      # for capacity, set WORKERS_ENABLED=false on it: the outbox, reminder,
+      # approval-expiry, horizon and cleanup workers are single-instance (A6).
+      WORKERS_ENABLED: "true"
+
+      # Hops to trust for the client IP. Must match your reverse proxy, or the
+      # rate limiter sees every request as coming from the proxy and locks out
+      # the whole organization at once.
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+
+      CALENDAR_SYNC_ENABLED: "false"
+    ports:
+      # Bound to loopback: the reverse proxy in front reaches it, the internet
+      # does not. Change to "3000:3000" only if something else terminates TLS
+      # on another host.
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    # The app holds no state. Everything durable is in PostgreSQL, so a
+    # read-only root filesystem costs nothing and removes a class of attack.
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+  # Schema migrations, as a job that runs to completion before the app starts.
+  #
+  # Deliberately separate from the app rather than something the server does on
+  # boot: with several app instances starting at once you would get concurrent
+  # migrations, and a migration that needs rolling back wants a human watching
+  # it, not a restart loop. `service_completed_successfully` above means the
+  # app does not start if this fails.
+  #
+  # It is built from the `migrate` stage, which carries the Prisma CLI; the
+  # runtime image deliberately does not.
+  migrate:
+    image: roombook-migrate:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migrate
+    container_name: roombook-migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://roombook:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/roombook?schema=public
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: roombook-postgres-prod
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: roombook
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: roombook
+      # Deterministic collation, matching development, so ORDER BY does not
+      # change meaning between the machine you tested on and this one.
+      POSTGRES_INITDB_ARGS: "--locale=C --encoding=UTF8"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Backups land here; see docs/09-configuration.md section 4.
+      - ./backups:/backups
+    # Deliberately NOT published to the host. The app reaches it over the
+    # compose network; nothing else needs to.
+    expose:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U roombook -d roombook"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  postgres_data:
+    name: roombook_postgres_data_prod

@@ -178,38 +178,53 @@ constraint, and real `.ics` delivery before going anywhere near production.
 
 ### Container
 
-A multi-stage `Dockerfile` producing **one image containing both halves of the monolith**:
+The real `Dockerfile` at the repository root supersedes the sketch that used to sit here. It
+has five stages: `deps`, `build`, `prod-deps`, `migrate` and `runtime` — `runtime` last, so a
+bare `docker build .` produces the server image.
 
-```dockerfile
-# ---- build ----
-FROM node:24-alpine AS build
-WORKDIR /app
-COPY package*.json ./
-COPY shared/package.json shared/
-COPY server/package.json server/
-COPY client/package.json client/
-RUN npm ci                       # all workspaces
-COPY . .
-RUN npx prisma generate && npm run build     # shared → client → server → email
-
-# ---- runtime ----
-FROM node:24-alpine
-WORKDIR /app
-ENV NODE_ENV=production TZ=UTC
-COPY package*.json ./
-RUN npm ci --omit=dev
-COPY --from=build /app/server/dist   ./server/dist
-COPY --from=build /app/client/dist   ./client/dist     # the React bundle
-COPY --from=build /app/shared/dist   ./shared/dist
-COPY --from=build /app/prisma        ./prisma
-COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
-USER node
-HEALTHCHECK --interval=30s CMD wget -qO- http://localhost:3000/healthz || exit 1
-CMD ["node", "server/dist/index.js"]
+```bash
+docker build -t roombook .                              # the app
+docker build --target migrate -t roombook-migrate .     # the migration job
 ```
 
-The built React bundle ships *inside* the server image. There is no separate web host, no CDN
-to configure and no chance of the client and API being on mismatched versions.
+Or the whole stack, including PostgreSQL:
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+**One image contains both halves of the monolith.** The built React bundle ships *inside* the
+server image: no separate web host, no CDN to configure, and no chance of the client and API
+being on mismatched versions.
+
+Four things in that Dockerfile are not decoration, and each was learned by the build failing:
+
+| | Why |
+|---|---|
+| `binaryTargets` pinned in `schema.prisma`, and `openssl` installed in the **build** stage | Prisma picks its query engine by sniffing the platform at generate time. The slim base image has OpenSSL 3 but not the `openssl` package, so Prisma generated an engine for `debian-openssl-1.1.x`. The image started, connected to nothing, and died with "could not locate the Query Engine" — a failure that only appears when you actually run the image |
+| `npm ci --omit=dev --omit=peer`, scoped to the `server` and `shared` workspaces | `@prisma/client` declares the Prisma **CLI** as an optional *peer* dependency, and npm installs optional peers by default — dragging in `effect`, `typescript` and `fast-check`. The client workspace's dependencies are build-time only here: React and Radix are compiled into `client/dist`, and the server never imports them |
+| The generated Prisma client copied from the `build` stage | So the runtime image never needs the CLI that generates it |
+| `tini` as the entrypoint | Without a real init, PID 1 swallows `SIGTERM` and `docker stop` kills the process instead of letting in-flight requests drain. Verified: shutdown completes in ~1s with exit 0 |
+
+**Migrations are a separate job**, not something the server does on boot. With several
+instances starting at once you would get concurrent migrations, and a migration that needs
+rolling back wants a human watching rather than a restart loop. In the compose file the app
+declares `depends_on: migrate: condition: service_completed_successfully`, so it does not
+start if migrations fail.
+
+```bash
+docker run --rm -e DATABASE_URL=... roombook-migrate
+```
+
+**The runtime image is deliberately minimal**: no source, no compilers, no `.env`, no test
+tooling. It runs as the unprivileged `node` user, and the compose file adds
+`read_only: true`, a `tmpfs` for `/tmp`, and `no-new-privileges`. The application holds no
+state — everything durable is in PostgreSQL — so a read-only root filesystem costs nothing.
+
+> **Known: the image is larger than it should be** (~837 MB reported, ~528 MB on disk). Over
+> 190 MB of that is Prisma's engines and generated client. Reducing it further means either
+> Prisma's smaller engine distribution or a distroless base, neither of which was worth
+> blocking the deployment on. It is a size problem, not a correctness one.
 
 **Static asset serving** (`server/src/static.ts`): `/assets/*` is served with
 `Cache-Control: public, max-age=31536000, immutable` because Vite content-hashes every

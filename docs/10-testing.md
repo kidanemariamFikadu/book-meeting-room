@@ -207,22 +207,28 @@ Two ordering hazards have bitten here, and both are worth recognising:
   recipient or template, never by position.**
 
 - **"Worker exited unexpectedly" — known issue, not root-caused.** On a machine short of free
-  memory (~2 GB, browser open), a vitest worker is intermittently killed with Windows status
-  `0xC0000409`: a *native* fail-fast, with no JavaScript error and no V8 heap message. The
-  native code in this suite is Prisma's query engine and `@node-rs/argon2`, so the crash is
-  below our code. The run then reports a failure in whichever file that worker held — most
-  often `approvals.test.ts`, purely because of where it falls in the order, though it passes
-  every time on its own.
+  memory (~2 GB, browser open), a vitest worker is intermittently killed with exit code
+  `3221226505` — Windows `0xC0000409`, `STATUS_STACK_BUFFER_OVERRUN`. That is a *native*
+  fail-fast: no JavaScript error, no V8 heap message, and nothing in the Windows event log.
+  The native code in this suite is Prisma's query engine and `@node-rs/argon2`, so the crash
+  is below our code.
 
-  **If you see that line, re-run before believing the named failure.** The suite passes
-  311/311 when the machine has room.
+  **The file named is not the culprit.** It has been `approvals`, `booking` and
+  `notifications` on different runs, and each passes every time on its own. **Re-run before
+  believing the failure.** The suite passes 311/311 when the machine has room.
 
-  Things tried, recorded so they are not tried again: `--max-old-space-size` made no
-  difference, which is consistent with this not being a V8 heap limit; the `threads` pool is
-  *worse*, because one process holds every file and the same crash takes the whole run.
-  `forks` with `maxForks: 1` is kept because it contains the damage to one file. Not observed
-  in CI, which has a machine to itself — if it appears there, raise the runner's memory
-  before investigating the test.
+  Recorded so they are not tried again:
+
+  | Tried | Result |
+  |---|---|
+  | `--max-old-space-size=1024` | No difference — so not a V8 heap limit |
+  | `pool: 'threads'` | *Worse*: one process holds every file, so the crash takes the whole run |
+  | `pool: 'forks'`, `maxWorkers: 1` | Kept — contains the damage to a single file |
+  | Cutting the DB pool to 16 connections | Made it worse elsewhere: broke T-20. Reverted, see `server/tests/setup.ts` |
+  | vitest 2 → 5 | Did not fix it, but the diagnostic is far better: v5 names the exit code *and* the file, where v2 said only "Worker exited unexpectedly" |
+
+  Not observed in CI, which has a machine to itself. If it appears there, raise the runner's
+  memory before investigating the test.
 
 ## 5. End-to-end journeys
 

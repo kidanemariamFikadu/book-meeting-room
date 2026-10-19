@@ -12,6 +12,19 @@
 
 generator client {
   provider = "prisma-client-js"
+
+  /// Pinned rather than left to detection.
+  ///
+  /// Prisma picks a query engine by sniffing the platform at generate time. In
+  /// the Docker build stage that sniffing got it wrong — the base image has
+  /// OpenSSL 3, but the `openssl` package is not installed there, so Prisma
+  /// fell back to `debian-openssl-1.1.x` and the image started, connected to
+  /// nothing, and died with "could not locate the Query Engine". Naming the
+  /// target makes the build deterministic instead of dependent on what
+  /// happens to be installed in the builder.
+  ///
+  /// `native` keeps local development working on macOS, Windows and Linux.
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
 }
 
 datasource db {
