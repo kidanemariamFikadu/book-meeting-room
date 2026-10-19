@@ -666,8 +666,17 @@ describe('approval-required rooms', () => {
     expect(res.status).toBe(201)
     expect(res.body.data.status).toBe('PENDING_APPROVAL')
 
+    /*
+     * Selected by RECIPIENT, not by `findFirst`.
+     *
+     * A pending booking queues two different emails: this one to the
+     * organizer, and `approval_requested` to the approvers. Postgres returns
+     * unordered rows, so `findFirst` picked whichever it liked and this test
+     * failed roughly half the time for a reason that had nothing to do with
+     * the defect it covers.
+     */
     const row = await prisma.emailOutbox.findFirstOrThrow({
-      where: { bookingId: res.body.data.id },
+      where: { bookingId: res.body.data.id, toEmail: fx.employee.email },
     })
 
     expect(row.template).toBe('booking_pending')
@@ -675,10 +684,11 @@ describe('approval-required rooms', () => {
     expect(row.subject).toMatch(/^Requested:/)
 
     await processOutbox()
-    const sent = mailer.sent[0]!
-    expect(sent.subject).not.toMatch(/confirmed/i)
-    expect(sent.text).not.toMatch(/your booking is confirmed/i)
-    expect(sent.text).toMatch(/awaiting approval/i)
+    const sent = mailer.sent.find(m => m.to.includes(fx.employee.email))
+    expect(sent, 'the organizer should have been emailed').toBeDefined()
+    expect(sent!.subject).not.toMatch(/confirmed/i)
+    expect(sent!.text).not.toMatch(/your booking is confirmed/i)
+    expect(sent!.text).toMatch(/awaiting approval/i)
   })
 
   /**
@@ -693,13 +703,17 @@ describe('approval-required rooms', () => {
       endsAt: at(`${DAY}T10:00`),
     })
 
-    const row = await prisma.emailOutbox.findFirstOrThrow({
+    // Every row for this booking, not whichever one came back first: the
+    // organizer's and the approvers' must both be free of an invitation.
+    const rows = await prisma.emailOutbox.findMany({
       where: { bookingId: res.body.data.id },
     })
-    expect(row.icsMethod).toBeNull()
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.every(r => r.icsMethod === null)).toBe(true)
 
     await processOutbox()
-    expect(mailer.sent[0]!.attachments ?? []).toHaveLength(0)
+    expect(mailer.sent.length).toBeGreaterThan(0)
+    expect(mailer.sent.every(m => (m.attachments ?? []).length === 0)).toBe(true)
   })
 
   it('still says confirmed for a room that needs no approval', async () => {
@@ -730,10 +744,15 @@ describe('approval-required rooms', () => {
       startsAt: at(`${DAY}T09:00`),
       endsAt: at(`${DAY}T10:00`),
     })
-    void res
+    expect(res.status).toBe(201)
 
     await processOutbox()
+
+    // The requester's email specifically. The approvers also get one, and
+    // `sent[0]` was whichever the outbox happened to claim first.
+    const sent = mailer.sent.find(m => m.to.includes(fx.employee.email))
+    expect(sent, 'the requester should have been emailed').toBeDefined()
     // The useful reassurance: nobody can book over it while it waits.
-    expect(mailer.sent[0]!.text).toMatch(/held for you/i)
+    expect(sent!.text).toMatch(/held for you/i)
   })
 })

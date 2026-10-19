@@ -187,6 +187,33 @@ const bk    = await aBooking({ room, organizer: alice, at: '2026-11-04 09:00', f
 Time is controlled with a fake clock (`vi.setSystemTime`) so "in the past" and "within the
 advance window" are deterministic. No test depends on the real current date.
 
+### Running the suites
+
+```
+npm test          # unit and integration (vitest), ~311 tests
+npm run test:e2e  # Playwright, against the BUILT artifact — run `npm run build` first
+```
+
+The integration tests share one PostgreSQL database, so they run **one file at a time**
+(`fileParallelism: false`, `maxForks: 1` in `vitest.config.ts`).
+
+Two ordering hazards have bitten here, and both are worth recognising:
+
+- **Unordered reads.** PostgreSQL returns rows in no particular order. A booking in an
+  approval-required room queues *two* emails — `booking_pending` to the organizer and
+  `approval_requested` to the approvers — so `findFirst({ where: { bookingId } })` and
+  `mailer.sent[0]` each returned either one at random, and the tests built on them failed
+  roughly half the time for a reason unconnected to the defect they covered. **Select by
+  recipient or template, never by position.**
+
+- **"Worker exited unexpectedly".** On a machine low on free memory (a browser open
+  alongside, or the Playwright suite having just run), a vitest worker is occasionally killed
+  outright. The run then reports a *failure* in whichever file that worker held — most often
+  `approvals.test.ts`, simply because of where it falls in the order — even though that file
+  passes every time on its own. **This is capacity, not a defect**: check for the
+  "Worker exited unexpectedly" line before investigating the named file, and re-run with
+  less competing for the machine. It is not known to occur in CI.
+
 ## 5. End-to-end journeys
 
 Each is written as a user narrative and asserts both the UI and the emails.

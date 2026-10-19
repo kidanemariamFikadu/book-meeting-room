@@ -17,6 +17,7 @@ import {
   startApprovalExpiryWorker,
   stopApprovalExpiryWorker,
 } from './workers/ApprovalExpiryWorker.js'
+import { startCleanupWorker, stopCleanupWorker } from './workers/CleanupWorker.js'
 import { startHorizonWorker, stopHorizonWorker } from './workers/HorizonWorker.js'
 import { startReminderWorker, stopReminderWorker } from './workers/ReminderWorker.js'
 
@@ -68,6 +69,7 @@ async function main(): Promise<void> {
     startReminderWorker()
     startApprovalExpiryWorker()
     startHorizonWorker()
+    startCleanupWorker()
   } else {
     logger.info('Workers disabled on this instance')
   }
@@ -93,6 +95,7 @@ async function main(): Promise<void> {
     stopReminderWorker()
     stopApprovalExpiryWorker()
     stopHorizonWorker()
+    stopCleanupWorker()
 
     server.close(async closeErr => {
       if (closeErr) logger.error({ err: closeErr }, 'Error closing HTTP server')

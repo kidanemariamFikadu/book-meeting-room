@@ -76,6 +76,42 @@ half-configured state where, for example, email silently does not send.
 | `TRUST_PROXY` | `1` | Hops to trust for the client IP behind a load balancer |
 | `RATE_LIMIT_DISABLED` | `false` | Test use only; refused in production |
 
+### Retention and housekeeping
+
+The cleanup worker runs **hourly** (with the other workers, so `WORKERS_ENABLED=false`
+disables it too). It does two different jobs:
+
+**Housekeeping** — fixed schedules, not configurable, because nothing would miss these rows:
+
+| Removed | After |
+|---------|-------|
+| Expired sessions | Immediately once expired |
+| Expired auth tokens (invites, password resets) | Immediately once expired |
+| Consumed auth tokens | 7 days, so a second click on a reset link still says "already used" rather than "no such token" |
+| `SENT` / `FAILED` / `CANCELLED` email rows | 30 days, matching log retention ([08](08-security.md) §8) |
+
+`QUEUED` and `SENDING` rows are **never** swept at any age: the first is work not yet done,
+the second may be in flight in another process.
+
+**Retention** — per organization, from `bookingRetentionMonths` (default **24**, decision D8):
+
+- Bookings are selected by **`endsAt`**, not `startsAt` or `createdAt`, so a long or
+  rescheduled meeting does not age out early and a meeting booked two years ahead is never
+  deleted before it happens.
+- Deleting a booking also deletes **its attendee rows** — the external addresses are the
+  third-party personal data the boundary exists to remove ([08](08-security.md) §9) — and
+  **its email rows regardless of age**, since the payload holds the title and organizer.
+- A series is deleted once it is `ENDED` or `CANCELLED` *and* has no occurrences left. An
+  `ACTIVE` series is never swept: it is legitimately empty between horizon rolls.
+- **`bookingRetentionMonths = 0` disables retention** for that organization.
+
+The **audit log is never swept.** It records who did what, holds no meeting content, and is
+deliberately kept longer than the data it describes ([08](08-security.md) §8). If you need it
+pruned, do so as a deliberate, separate operation.
+
+> Deletion has no undo. The rules above are pinned by `server/tests/cleanup.test.ts`, which
+> tests what must **survive** a pass as carefully as what must go.
+
 ### A note on client-side configuration
 
 The React client needs **no environment variables**. It calls `/api/v1/...` relatively, on its

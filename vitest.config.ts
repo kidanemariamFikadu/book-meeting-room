@@ -8,18 +8,20 @@ export default defineConfig({
     fileParallelism: false,
     sequence: { concurrent: false },
     /*
-     * One worker process for the whole run, reused across files.
+     * Exactly one worker process at a time, but a fresh one per file.
      *
-     * The default forks a fresh worker per file, each with its own Prisma
-     * client and connection pool. Nothing is gained by that here — the files
-     * already run one at a time — and under memory pressure (running straight
-     * after the Playwright suite, with Chromium and the built server still
-     * resident) a worker was being killed outright: "Worker exited
-     * unexpectedly", taking whichever file it was running down with it. The
-     * suite then reported a failure that had nothing to do with the code.
+     * Under memory pressure — running straight after the Playwright suite,
+     * with Chromium and the built server still resident — a worker was being
+     * killed outright ("Worker exited unexpectedly"), failing whichever file
+     * it held. Capping the pool at one keeps the peak down.
+     *
+     * Deliberately NOT `singleFork`. That reuses one process for all twelve
+     * files, so each file's modules, Prisma client and fixtures accumulate in
+     * a single heap — which trades an occasional killed worker for a steadily
+     * growing one, and when it does die it takes the entire run with it.
      */
     pool: 'forks',
-    poolOptions: { forks: { singleFork: true } },
+    poolOptions: { forks: { minForks: 1, maxForks: 1 } },
     include: ['server/tests/**/*.test.ts', 'shared/tests/**/*.test.ts'],
     setupFiles: ['server/tests/setup.ts'],
     testTimeout: 30_000,
