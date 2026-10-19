@@ -434,17 +434,27 @@ choice in the account menu: **Appearance — Light / Dark / Match system**. A da
 not get a dark app unless someone asks for one.
 
 The choice is per browser rather than per account, because it is about the screen in front of
-you, and it is applied by a small script in  before the first paint — set in a
-component, every load would flash the default on the way in. That script is a served file, not
-an inline block, because the CSP is .
+you. It is applied by `client/public/theme.js` in `<head>` before the first paint — set in a
+component, every load would flash the default on the way in. A served file rather than an
+inline block, because the CSP is `script-src 'self'` with no `unsafe-inline`, so an inline
+script would work in development and be blocked in production.
 
-"Match system" is **resolved in JavaScript**, not handed to a media query, so  is
-always a concrete  or . That is what lets the stylesheet hold a single dark
-palette. It previously held two — a  block and a  one —
-which had silently drifted apart by sixteen tokens, every badge background and all ten room
-hues among them.  now fails if the palettes diverge or a second
-copy appears. Room colours always appear
-alongside the room name, never as the sole carrier of meaning (NFR-5).
+**"Match system" is resolved in JavaScript**, not handed to a media query, so `data-theme` is
+always a concrete `light` or `dark`. That is what lets the stylesheet hold a *single* dark
+palette.
+
+> It previously held two — a `prefers-color-scheme` block and a `[data-theme='dark']` one —
+> and they had drifted apart by **sixteen tokens**: every badge background, all ten room hues
+> and both shadows were missing from the second. Nothing caught it, because until the
+> appearance menu existed nothing could set `data-theme` and that block was dead code. The
+> moment it went live, dark-mode badges rendered dark text on light backgrounds.
+>
+> `client/tests/tokens.test.ts` parses `tokens.css` and fails if a colour token is defined in
+> light but not dark, if a dark-only token appears, or if a second dark palette shows up in
+> any form.
+
+Room colours always appear alongside the room name, never as the sole carrier of meaning
+(NFR-5).
 
 #### Brand colours
 
