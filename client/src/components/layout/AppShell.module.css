@@ -51,6 +51,24 @@
   border: none;
   border-radius: var(--radius-sm);
   white-space: nowrap;
+  /*
+   * The organization name is the one item here of unbounded length, so it is
+   * the one that gives way. A flex item defaults to `min-width: auto`, which
+   * means it refuses to shrink below its text and pushes everything after it
+   * along — at 390px that put the account menu off the right-hand edge, where
+   * it could not be reached at all.
+   */
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+/* The name truncates; the building icon beside it does not. */
+.brand > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.brand > svg {
+  flex-shrink: 0;
 }
 .brand:hover {
   background: var(--color-surface-sunken);
@@ -242,6 +260,38 @@
   }
   .switcherName {
     max-width: 6rem;
+  }
+
+  /*
+   * The controls on the right must stay reachable: they are how you switch
+   * location, open admin and sign out. They keep their size and the brand
+   * truncates instead.
+   */
+  .switcher,
+  .avatar,
+  .menuButton {
+    flex-shrink: 0;
+  }
+
+  /* A tighter gutter buys back 16px, which at 390px is a whole control. */
+  .barInner {
+    gap: var(--space-1);
+    padding: var(--space-2);
+  }
+}
+
+/*
+ * Narrower still. The organization name truncates hard rather than being
+ * hidden: `display: none` would take it out of the accessible tree too, and
+ * leave the brand button as a bare icon with no accessible name at all.
+ * Truncated text is still read in full by a screen reader.
+ */
+@media (max-width: 430px) {
+  .switcherName {
+    max-width: 4.5rem;
+  }
+  .brand > span {
+    max-width: 5rem;
   }
 }
 

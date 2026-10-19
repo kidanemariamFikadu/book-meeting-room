@@ -38,7 +38,17 @@ export default defineConfig({
   },
 
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      /*
+       * The mobile journey belongs to the `mobile` project, which sets a phone
+       * viewport. Without this exclusion it also ran here at desktop width,
+       * where its assertions about the collapsed navigation and the 390px
+       * layout are not merely wrong but meaningless.
+       */
+      testIgnore: /mobile\.spec\.ts/,
+    },
     {
       // 390px, so the responsive behaviour is exercised rather than assumed.
       name: 'mobile',

@@ -260,6 +260,49 @@ export const useDeleteRoom = () =>
   useRoomMutation((id: string) => api.del<{ deleted: boolean; name: string }>(`/rooms/${id}`))
 
 // ---------------------------------------------------------------------------
+// Closures (BR-R6, journey E-07)
+// ---------------------------------------------------------------------------
+
+export interface RoomClosure {
+  id: string
+  startsAt: string
+  endsAt: string
+  reason: string
+  createdBy: { fullName: string } | null
+}
+
+export function useRoomClosures(roomId: string | undefined) {
+  return useQuery({
+    queryKey: ['room-closures', roomId ?? ''],
+    queryFn: () => api.get<Envelope<RoomClosure[]>>(`/rooms/${roomId}/closures`).then(r => r.data),
+    enabled: Boolean(roomId),
+  })
+}
+
+function useClosureMutation<TVars, TData>(fn: (vars: TVars) => Promise<TData>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['room-closures'] })
+      // The grid draws closures, so it is stale the moment one changes.
+      void qc.invalidateQueries({ queryKey: ['availability'] })
+    },
+  })
+}
+
+export const useAddClosure = () =>
+  useClosureMutation(
+    ({ roomId, ...body }: { roomId: string; startsAt: string; endsAt: string; reason: string }) =>
+      api.post<Envelope<RoomClosure>>(`/rooms/${roomId}/closures`, body),
+  )
+
+export const useRemoveClosure = () =>
+  useClosureMutation(({ roomId, id }: { roomId: string; id: string }) =>
+    api.del<{ ok: true }>(`/rooms/${roomId}/closures/${id}`),
+  )
+
+// ---------------------------------------------------------------------------
 // Features
 // ---------------------------------------------------------------------------
 

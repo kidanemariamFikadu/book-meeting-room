@@ -6,7 +6,12 @@
 import { Router } from 'express'
 import { z } from 'zod'
 
-import { createFeatureSchema, createRoomSchema, updateRoomSchema } from '@roombook/shared'
+import {
+  createClosureSchema,
+  createFeatureSchema,
+  createRoomSchema,
+  updateRoomSchema,
+} from '@roombook/shared'
 
 import { actorOf, requireAuth } from '../../../middleware/auth.js'
 import { validate, validated } from '../../../middleware/validate.js'
@@ -47,28 +52,16 @@ roomsRouter.get('/', validate(listQuery, 'query'), async (req, res, next) => {
       includeInactive: filters.includeInactive && actor.role !== 'EMPLOYEE',
     })
 
-    res.json({
-      data: data.map(r => ({
-        id: r.id,
-        name: r.name,
-        capacity: r.capacity,
-        floor: r.floor,
-        description: r.description,
-        colour: r.colour,
-        isActive: r.isActive,
-        requiresApproval: r.requiresApproval,
-        location: r.location,
-        features: r.features.map(f => ({ id: f.feature.id, name: f.feature.name, icon: f.feature.icon })),
-        hours: r.hours,
-        approver: r.approver,
-        limits: {
-          minBookingMinutes: r.minBookingMinutes,
-          maxBookingMinutes: r.maxBookingMinutes,
-          maxAdvanceDays: r.maxAdvanceDays,
-          minNoticeMinutes: r.minNoticeMinutes,
-        },
-      })),
-    })
+    /*
+     * Shaped by the service, not here.
+     *
+     * This projection used to live in the route, and only in THIS route — so
+     * `GET /rooms` returned the documented shape while `GET /rooms/:id`,
+     * create and update returned raw Prisma rows with the limits flat and
+     * `features` as join rows. The room editor read `room.limits` on the
+     * single-room response, got undefined, and rendered a blank page.
+     */
+    res.json({ data })
   } catch (err) {
     next(err)
   }
@@ -163,6 +156,43 @@ roomsRouter.post('/:id/activate', async (req, res, next) => {
 roomsRouter.delete('/:id', async (req, res, next) => {
   try {
     res.json(await rooms.remove(actorOf(req), String(req.params.id), req.ip))
+  } catch (err) {
+    next(err)
+  }
+})
+
+// ---------------------------------------------------------------------------
+// Closures (docs/05-api-spec.md section 3, journey E-07)
+// ---------------------------------------------------------------------------
+
+roomsRouter.get('/:id/closures', async (req, res, next) => {
+  try {
+    res.json({ data: await rooms.listClosures(actorOf(req), String(req.params.id)) })
+  } catch (err) {
+    next(err)
+  }
+})
+
+roomsRouter.post('/:id/closures', validate(createClosureSchema), async (req, res, next) => {
+  try {
+    const body = req.body as { startsAt: string; endsAt: string; reason: string }
+    const created = await rooms.addClosure(actorOf(req), String(req.params.id), body, req.ip)
+    res.status(201).json({ data: created })
+  } catch (err) {
+    next(err)
+  }
+})
+
+roomsRouter.delete('/:id/closures/:closureId', async (req, res, next) => {
+  try {
+    res.json(
+      await rooms.removeClosure(
+        actorOf(req),
+        String(req.params.id),
+        String(req.params.closureId),
+        req.ip,
+      ),
+    )
   } catch (err) {
     next(err)
   }

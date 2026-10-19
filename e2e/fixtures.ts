@@ -31,12 +31,49 @@ export function reseed(): void {
 }
 
 /**
+ * Signs out, if anyone is signed in.
+ *
+ * Safe to call when nobody is: a test that may or may not have a session
+ * should not have to know which.
+ */
+export async function signOut(page: Page): Promise<void> {
+  /*
+   * Any open dialog is dismissed first. A modal overlay intercepts the click
+   * on the account menu, and the resulting failure is a `fill` timeout on the
+   * login form much later — which points at the wrong place entirely.
+   */
+  if (await page.getByRole('dialog').first().isVisible().catch(() => false)) {
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+
+  const menu = page.getByRole('button', { name: /account menu/i })
+  if (!(await menu.isVisible().catch(() => false))) return
+
+  await menu.click()
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
+  // Sign-out redirects on its own; let it finish before doing anything else.
+  await page.waitForURL(/\/login/)
+}
+
+/**
  * Signs in through the real form.
  *
  * Deliberately not a shortcut that injects a session cookie: the login screen
  * is one of the things these tests exist to verify.
+ *
+ * Signs out first if a session is already open. Without that, `/login`
+ * bounces straight back to the calendar via `RedirectIfSignedIn` and the
+ * email field never appears — which surfaces as a confusing `fill` timeout
+ * on a page that looks perfectly healthy in the screenshot. Every test that
+ * changes who is acting needs this, so it belongs here rather than being
+ * repeated at each call site.
  */
 export async function signIn(page: Page, email: string): Promise<void> {
+  if (!/\/login/.test(page.url())) {
+    await signOut(page)
+  }
+
   /*
    * Signing out performs its own full-page redirect to /login. Navigating
    * again while that is in flight aborts it, so the page is only fetched when

@@ -10,17 +10,20 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
 
 import { applyFieldErrors } from '../../api/client.js'
 import {
+  useAddClosure,
   useCreateRoom,
   useFeatures,
   useLocations,
+  useRemoveClosure,
   useRoom,
+  useRoomClosures,
   useUpdateRoom,
   useUsers,
 } from '../../api/hooks.js'
@@ -434,6 +437,144 @@ export function RoomEditorPage() {
           </Button>
         </div>
       </form>
+
+      {/*
+        Outside the form, and only once the room exists: a closure is created
+        immediately by its own endpoint, not saved along with the room, so
+        putting it inside the form would make "Save changes" look as though it
+        were responsible for it.
+      */}
+      {!isNew && id && <Closures roomId={id} />}
     </>
+  )
+}
+
+/**
+ * Closures: maintenance, a private event, a burst pipe (BR-R6).
+ *
+ * Not a booking. Nobody organizes it, nobody is invited, and it carries a
+ * reason rather than a title — the reason being the point, because "this room
+ * is unavailable" turns into a question for whoever is on the help desk.
+ */
+function Closures({ roomId }: { roomId: string }) {
+  const toast = useToast()
+  const { data: closures, isPending } = useRoomClosures(roomId)
+  const add = useAddClosure()
+  const remove = useRemoveClosure()
+
+  const [startsAt, setStartsAt] = useState('')
+  const [endsAt, setEndsAt] = useState('')
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  const canSubmit = startsAt !== '' && endsAt !== '' && reason.trim().length >= 3
+
+  const submit = () => {
+    setError(null)
+    add.mutate(
+      {
+        roomId,
+        // datetime-local gives wall clock with no zone; the browser's own
+        // zone is the right reading, since that is the clock the admin is
+        // looking at while they type.
+        startsAt: new Date(startsAt).toISOString(),
+        endsAt: new Date(endsAt).toISOString(),
+        reason: reason.trim(),
+      },
+      {
+        onSuccess: () => {
+          toast.show('Closure added')
+          setStartsAt('')
+          setEndsAt('')
+          setReason('')
+        },
+        onError: (err: unknown) => {
+          // A clash with an existing booking is the common case and is
+          // actionable, so it is shown here rather than as a passing toast.
+          setError(err instanceof Error ? err.message : 'Could not add the closure')
+        },
+      },
+    )
+  }
+
+  return (
+    <Card>
+      <h2 className={s.sectionTitle}>Closures</h2>
+      <p className={s.sectionHint}>
+        Takes the room out of service for a period. Nobody can book it, and whoever tries is told
+        why.
+      </p>
+
+      {error && <ErrorNotice message={error} />}
+
+      {isPending ? (
+        <Skeleton rows={2} />
+      ) : closures && closures.length > 0 ? (
+        <ul className={s.plainList}>
+          {closures.map(c => (
+            <li key={c.id} className={s.plainListItem}>
+              <span>
+                <strong>{c.reason}</strong>
+                <br />
+                {new Date(c.startsAt).toLocaleString()} – {new Date(c.endsAt).toLocaleString()}
+              </span>
+              <Button
+                size="sm"
+                onClick={() =>
+                  remove.mutate(
+                    { roomId, id: c.id },
+                    { onSuccess: () => toast.show('Closure removed') },
+                  )
+                }
+                aria-label={`Remove closure: ${c.reason}`}
+              >
+                Remove
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className={s.muted}>No closures. The room is bookable during its normal hours.</p>
+      )}
+
+      <div className={s.inlineFields}>
+        <Field label="Closed from">
+          <Input
+            type="datetime-local"
+            value={startsAt}
+            onChange={e => {
+              setStartsAt(e.target.value)
+              setError(null)
+            }}
+          />
+        </Field>
+        <Field label="Until">
+          <Input
+            type="datetime-local"
+            value={endsAt}
+            onChange={e => {
+              setEndsAt(e.target.value)
+              setError(null)
+            }}
+          />
+        </Field>
+        <Field label="Reason" hint="Shown to anyone who tries to book">
+          <Input
+            value={reason}
+            placeholder="Air conditioning repair"
+            onChange={e => {
+              setReason(e.target.value)
+              setError(null)
+            }}
+          />
+        </Field>
+      </div>
+
+      <div className={s.formActions}>
+        <Button variant="primary" onClick={submit} disabled={!canSubmit} loading={add.isPending}>
+          Add closure
+        </Button>
+      </div>
+    </Card>
   )
 }
