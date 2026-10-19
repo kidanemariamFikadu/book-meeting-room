@@ -421,6 +421,8 @@ export interface RoomAvailability {
   capacity: number
   floor: string | null
   colour: string
+  /** Booking this room raises a request rather than a booking (BR-A2). */
+  requiresApproval: boolean
   features: Array<{ id: string; name: string }>
   bookableWindows: Array<{ startsAt: string; endsAt: string }>
   busy: BusySlot[]
@@ -539,6 +541,17 @@ function useBookingMutation<TVars, TData>(fn: (vars: TVars) => Promise<TData>) {
       void qc.invalidateQueries({ queryKey: ['bookings'] })
       void qc.invalidateQueries({ queryKey: ['booking'] })
       void qc.invalidateQueries({ queryKey: ['find-rooms'] })
+      /*
+       * The approval queue too.
+       *
+       * Booking an approval-required room CREATES a pending request, and
+       * cancelling or moving one resolves it — but this list was never
+       * invalidated, so an admin who had already opened Approvals was served
+       * a cached queue and saw nothing. It looked like the request had never
+       * been made. The thirty-second poll on that page eventually corrected
+       * it, which only made the gap harder to recognise.
+       */
+      void qc.invalidateQueries({ queryKey: ['approvals'] })
     },
   })
 }

@@ -125,6 +125,37 @@
   --room-9: #5a5f78;
   --room-10: #0b6ea8;
 
+
+  /*
+   * Stacking order, in ONE place.
+   *
+   * Every layer used to pick its own number in its own file, and the
+   * consequence was a booking dialog that the calendar's sticky room column
+   * painted straight over: the column declared z-index 2, the dialog declared
+   * nothing at all, and a positioned element with a z-index beats one with
+   * `auto` however late it appears in the DOM. It was wrong at every width —
+   * only wide enough to notice once the dialog spanned a narrow screen and
+   * crossed the column.
+   *
+   * The rule: a layer that COVERS the page outranks anything inside it, and
+   * anything that reports on what just happened outranks the layer that
+   * caused it.
+   */
+  --z-grid-now: 1;
+  --z-grid-sticky: 2;
+  --z-grid-axis: 3;
+  --z-topbar: 40;
+  --z-scrim: 45;
+  --z-sidebar: 50;
+  --z-dropdown: 55;
+  /* Above the sidebar: a modal covers the whole application, navigation and
+     all, or it is not modal. */
+  --z-modal: 70;
+  /* Above the modal: a toast usually reports on what the modal just did. */
+  --z-toast: 80;
+  /* Above everything: it is the first thing a keyboard reaches. */
+  --z-skip-link: 90;
+
   /* Type: three sizes plus a caption, as specified. */
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;

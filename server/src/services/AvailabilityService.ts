@@ -163,6 +163,15 @@ export interface RoomAvailability {
   capacity: number
   floor: string | null
   colour: string
+  /**
+   * Whether booking this room raises a REQUEST rather than a booking.
+   *
+   * On the day view because the calendar is where people book: without it
+   * the dialog could not say that the slot would have to wait, and someone
+   * booking the boardroom was told "Confirmed" by the button and then found
+   * a pending request.
+   */
+  requiresApproval: boolean
   features: Array<{ id: string; name: string }>
   bookableWindows: Array<{ startsAt: string; endsAt: string }>
   busy: BusySlot[]
@@ -334,6 +343,7 @@ export async function dayAvailability(
       capacity: room.capacity,
       floor: room.floor,
       colour: room.colour,
+      requiresApproval: room.requiresApproval,
       features: room.features.map(f => ({ id: f.feature.id, name: f.feature.name })),
       bookableWindows: windows.map(w => ({
         startsAt: w.start.toISOString(),
