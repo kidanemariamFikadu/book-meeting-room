@@ -98,7 +98,7 @@ Both `REJECTED` and `CANCELLED` free the slot; both are retained for audit.
 | BR-A5 | A requester may withdraw their own pending request at any time, with no reason needed |
 | BR-A6 | A requester may **not** edit a pending request. They withdraw and resubmit — this prevents a request being approved and then silently changed |
 | BR-A7 | **A user cannot approve their own request**, whatever their role |
-| BR-A8 | An **admin booking the room directly is auto-approved** — they already hold the authority, and making them approve themselves is theatre |
+| BR-A8 | An **admin booking the room directly is auto-approved** — they already hold the authority, and making them approve themselves is theatre. Scoped to the LOCATION: an admin booking outside the sites they administer still raises a real request. Without this the system deadlocks, because BR-A7 then hides that request from the only person looking at it |
 | BR-A9 | Approving re-validates the booking. If anything changed — the room was deactivated, a closure was added — approval fails with a clear reason rather than confirming an invalid booking |
 | BR-A10 | Turning on `requires_approval` for a room does **not** retroactively un-confirm existing bookings |
 | BR-A11 | Turning it off auto-approves anything currently pending for that room, and tells the requesters |

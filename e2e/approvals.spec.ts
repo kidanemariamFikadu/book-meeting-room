@@ -97,3 +97,42 @@ test.describe('the approval queue', () => {
     await expect(page.getByText(/Nothing waiting/i)).toBeVisible()
   })
 })
+
+/**
+ * BR-A8, reported from real use.
+ *
+ * An owner booked the approval-required room, saw it sitting on the calendar
+ * marked "awaiting approval", opened Approvals and read "Nothing waiting".
+ * Both screens were telling the truth: the request existed, and BR-A7 hides
+ * a request from its own requester — so the only person looking at it could
+ * not act on it, and with one admin it would have waited there until it
+ * expired.
+ */
+test.describe('BR-A8: an admin does not queue behind themselves', () => {
+  test('an owner booking the approval room is confirmed outright', async ({ page }) => {
+    await signIn(page, ACCOUNTS.owner)
+    await requestApproval(page, 'Owner books the boardroom')
+
+    // Confirmed, not awaiting anything.
+    await expect(page.getByText('Confirmed').first()).toBeVisible()
+    await expect(page.getByText(/awaiting approval/i)).toHaveCount(0)
+  })
+
+  test('and leaves nothing stranded in the queue', async ({ page }) => {
+    await signIn(page, ACCOUNTS.owner)
+    await requestApproval(page, 'Owner books again')
+
+    await page.goto('/admin/approvals')
+    await expect(page.getByText(/Nothing waiting/i)).toBeVisible()
+  })
+
+  /** An employee still has to ask, and that request still arrives. */
+  test('an employee request still reaches the queue', async ({ page }) => {
+    await signIn(page, ACCOUNTS.alice)
+    await requestApproval(page, 'Employee still asks')
+
+    await signIn(page, ACCOUNTS.owner)
+    await page.goto('/admin/approvals')
+    await expect(page.getByText('Employee still asks')).toBeVisible()
+  })
+})

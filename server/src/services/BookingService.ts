@@ -19,6 +19,7 @@ import { randomUUID } from 'node:crypto'
 import { Prisma, type BookingStatus } from '@prisma/client'
 import {
   OCCUPYING_BOOKING_STATUSES,
+  administersLocation,
   can,
   type Actor,
 } from '@roombook/shared'
@@ -429,7 +430,23 @@ export async function create(
     const created = await withDeadlockRetry(() =>
       prisma.$transaction(
       async tx => {
-        const requiresApproval = ctx.room.requiresApproval
+        /*
+         * BR-A8: an admin who could approve this does not have to ask.
+         *
+         * Without it the system deadlocks on itself. An admin books an
+         * approval-required room, the request is created in their own name,
+         * and BR-A7 then hides it from their queue because nobody may approve
+         * their own request — so the only person looking at it cannot act on
+         * it, and with a single admin it waits in silence until it expires.
+         * That is what a user hit: a booking visibly "awaiting approval" on
+         * the calendar and an approvals page reading "Nothing waiting".
+         *
+         * Scoped to the location, not to the role. An admin for London
+         * holds no authority over an Addis room, so that request is still a
+         * real one for an Addis admin to answer.
+         */
+        const canApproveHere = administersLocation(actor, ctx.room.locationId)
+        const requiresApproval = ctx.room.requiresApproval && !canApproveHere
         const status: BookingStatus = requiresApproval ? 'PENDING_APPROVAL' : 'CONFIRMED'
 
         const booking = await tx.booking.create({
