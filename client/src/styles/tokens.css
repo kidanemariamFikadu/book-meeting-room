@@ -66,6 +66,23 @@
    */
   --color-on-fill: #ffffff;
 
+
+  /*
+   * The sidebar.
+   *
+   * Deliberately dark in BOTH themes. It is a fixed frame around the work
+   * rather than part of the page, and keeping it constant means the thing you
+   * navigate by does not move underneath you when the theme changes. Measured
+   * on #152642: body text 9.75:1, section headings 4.90:1, the active pill
+   * 4.88:1 white on the brand green.
+   */
+  --color-sidebar: #152642;
+  --color-sidebar-raised: #1b2f52;
+  --color-sidebar-border: #243a63;
+  --color-sidebar-text: #c7d0e0;
+  --color-sidebar-text-strong: #ffffff;
+  --color-sidebar-heading: #8793ad;
+
   /* Secondary. A fill with dark text on it; see --color-secondary-ink. */
   --color-secondary: #f3a712;
   --color-secondary-hover: #d8930a;
@@ -177,6 +194,14 @@
   --color-on-fill: #0e1218;
 
   /* The amber needs no lightening on a dark surface: 8.4:1 as text. */
+  /* A touch deeper than the light theme, so it still reads as a frame
+     rather than merging into the dark page beside it. */
+  --color-sidebar: #111a2c;
+  --color-sidebar-raised: #192540;
+  --color-sidebar-border: #223354;
+  --color-sidebar-text: #c7d0e0;
+  --color-sidebar-text-strong: #ffffff;
+  --color-sidebar-heading: #8793ad;
   --color-secondary: #f3a712;
   --color-secondary-hover: #ffc14d;
   --color-secondary-subtle: #332710;

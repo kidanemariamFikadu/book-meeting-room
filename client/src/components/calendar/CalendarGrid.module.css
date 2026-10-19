@@ -26,7 +26,17 @@
 
 .grid {
   display: grid;
-  grid-template-columns: var(--room-col) minmax(42rem, 1fr);
+  /*
+   * A floor of 60rem for the day, not 42rem.
+   *
+   * The track compresses to fit, and at 42rem a twelve-hour day gave about
+   * 55px per hour — so an hour-long meeting had room for three or four
+   * characters of its title and a half-hour one had none. The sidebar took
+   * another 250px of width and turned "barely legible" into "blank". The
+   * grid already scrolls horizontally; it should use that rather than
+   * squeeze until nothing can be read.
+   */
+  grid-template-columns: var(--room-col) minmax(60rem, 1fr);
   position: relative;
   min-width: max-content;
 }

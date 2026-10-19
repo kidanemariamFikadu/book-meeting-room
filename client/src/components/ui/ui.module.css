@@ -418,11 +418,19 @@
   justify-content: space-between;
   margin-bottom: var(--space-5);
 }
+/*
+ * The page title carries the brand colour.
+ *
+ * It is the one piece of text per screen that can afford it: large, short,
+ * and never competing with anything for attention. #1E8238 is 4.55:1 on the
+ * page background, so it clears AA as normal text, let alone at this size.
+ */
 .pageTitle {
   margin: 0;
   font-size: var(--text-lg);
   font-weight: 650;
   letter-spacing: -0.015em;
+  color: var(--color-accent);
 }
 .pageDescription {
   margin: var(--space-1) 0 0;
