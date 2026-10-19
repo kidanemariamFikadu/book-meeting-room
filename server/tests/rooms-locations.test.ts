@@ -57,7 +57,8 @@ describe('rooms: create', () => {
     expect(res.body.data.capacity).toBe(8)
     expect(res.body.data.features).toHaveLength(1)
     expect(res.body.data.hours).toHaveLength(1)
-    expect(res.body.data.maxBookingMinutes).toBe(240)
+    // Nested under `limits`, as docs/05-api-spec.md section 3 documents.
+    expect(res.body.data.limits.maxBookingMinutes).toBe(240)
   })
 
   it('an employee cannot create a room', async () => {
@@ -491,5 +492,65 @@ describe('users', () => {
     const owner = await signIn('owner@test.local')
     const res = await owner.post(`/api/v1/users/${fx.owner.id}/deactivate`, { force: false })
     expect(res.status).toBe(409)
+  })
+})
+
+/**
+ * The room response SHAPE.
+ *
+ * Found by an end-to-end journey: opening any room for editing produced a
+ * blank page, because the server returned the raw Prisma row — limits flat,
+ * features as join rows — where docs/05-api-spec.md section 3 documents
+ * `limits` as an object and `features` as a plain list. The room editor read
+ * `room.limits.minBookingMinutes` and threw.
+ *
+ * TypeScript cannot catch this on its own: the client declares the documented
+ * shape and the server returns a structurally unrelated object through a
+ * handler whose body is `unknown`. So it is pinned here instead.
+ */
+describe('the documented room response shape', () => {
+  it('nests the limits and flattens the features', async () => {
+    const owner = await signIn(fx.owner.email)
+
+    const res = await owner.get(`/api/v1/rooms/${fx.hqRoomId}`)
+    expect(res.status).toBe(200)
+    const room = res.body.data
+
+    // Limits live under `limits`, not loose on the room.
+    expect(room.limits).toBeDefined()
+    expect(room.limits).toHaveProperty('minBookingMinutes')
+    expect(room.limits).toHaveProperty('maxBookingMinutes')
+    expect(room.limits).toHaveProperty('maxAdvanceDays')
+    expect(room.limits).toHaveProperty('minNoticeMinutes')
+    expect(room).not.toHaveProperty('minBookingMinutes')
+
+    // Features are the features themselves, not the join rows.
+    expect(Array.isArray(room.features)).toBe(true)
+    for (const f of room.features) {
+      expect(f).toHaveProperty('id')
+      expect(f).toHaveProperty('name')
+      expect(f).not.toHaveProperty('feature')
+    }
+  })
+
+  it('uses the same shape when listing, creating and updating', async () => {
+    const owner = await signIn(fx.owner.email)
+
+    const list = await owner.get('/api/v1/rooms')
+    expect(list.body.data[0].limits).toBeDefined()
+    expect(list.body.data[0]).not.toHaveProperty('minBookingMinutes')
+
+    const created = await owner.post('/api/v1/rooms', {
+      locationId: fx.hqId,
+      name: 'Shape check',
+      capacity: 4,
+      featureIds: [fx.projectorId],
+    })
+    expect(created.status).toBe(201)
+    expect(created.body.data.limits).toBeDefined()
+    expect(created.body.data.features[0]).toHaveProperty('name')
+
+    const updated = await owner.patch(`/api/v1/rooms/${created.body.data.id}`, { capacity: 5 })
+    expect(updated.body.data.limits).toBeDefined()
   })
 })

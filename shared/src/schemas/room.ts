@@ -140,3 +140,4 @@ export const createDisplaySchema = z
   })
 
 export type CreateDisplayInput = z.infer<typeof createDisplaySchema>
+

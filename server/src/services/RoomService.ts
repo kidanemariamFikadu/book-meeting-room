@@ -58,6 +58,51 @@ const roomInclude = {
   approver: { select: { id: true, fullName: true, email: true } },
 } satisfies Prisma.RoomInclude
 
+/**
+ * Shapes a room row into the documented API response.
+ *
+ * The raw Prisma row is NOT the contract. It carries the four limit columns
+ * flat and `features` as join rows wrapping the real feature, where
+ * docs/05-api-spec.md section 3 documents `limits` as an object and
+ * `features` as a plain list.
+ *
+ * Returning the row directly meant `room.limits` was undefined, which crashed
+ * the room editor outright — a blank page on every attempt to edit a room —
+ * and `features.map(f => f.name)` rendered "undefined" in the rooms table.
+ * TypeScript could not catch either: the client declares the documented shape
+ * and the server returned a structurally unrelated object through a route
+ * handler that types its body as `unknown`.
+ */
+type RoomRow = Prisma.RoomGetPayload<{ include: typeof roomInclude }>
+
+export function toRoomResponse(room: RoomRow & { closures?: unknown[] }) {
+  return {
+    id: room.id,
+    name: room.name,
+    capacity: room.capacity,
+    floor: room.floor,
+    description: room.description,
+    colour: room.colour,
+    isActive: room.isActive,
+    requiresApproval: room.requiresApproval,
+    location: room.location,
+    features: room.features.map(f => ({
+      id: f.feature.id,
+      name: f.feature.name,
+      icon: f.feature.icon,
+    })),
+    hours: room.hours,
+    approver: room.approver,
+    limits: {
+      minBookingMinutes: room.minBookingMinutes,
+      maxBookingMinutes: room.maxBookingMinutes,
+      maxAdvanceDays: room.maxAdvanceDays,
+      minNoticeMinutes: room.minNoticeMinutes,
+    },
+    ...(room.closures ? { closures: room.closures } : {}),
+  }
+}
+
 export interface ListRoomFilters {
   locationId?: string
   minCapacity?: number
@@ -67,7 +112,7 @@ export interface ListRoomFilters {
 }
 
 export async function list(actor: Actor, filters: ListRoomFilters = {}) {
-  return prisma.room.findMany({
+  const rows = await prisma.room.findMany({
     where: {
       organizationId: actor.organizationId,
       ...(filters.includeInactive ? {} : { isActive: true }),
@@ -83,6 +128,7 @@ export async function list(actor: Actor, filters: ListRoomFilters = {}) {
     include: roomInclude,
     orderBy: [{ location: { sortOrder: 'asc' } }, { capacity: 'asc' }, { name: 'asc' }],
   })
+  return rows.map(toRoomResponse)
 }
 
 export async function get(actor: Actor, id: string) {
@@ -94,11 +140,15 @@ export async function get(actor: Actor, id: string) {
     },
   })
   if (!room) throw new NotFoundError('That room')
-  return room
+  return toRoomResponse(room)
 }
 
 /** Loads the location and confirms the actor administers it. */
-async function assertLocationInScope(actor: Actor, locationId: string, action: 'room:create' | 'room:update') {
+async function assertLocationInScope(
+  actor: Actor,
+  locationId: string,
+  action: 'room:create' | 'room:update' | 'closure:manage',
+) {
   const location = await prisma.location.findFirst({
     where: { id: locationId, organizationId: actor.organizationId },
     select: { id: true, name: true, isActive: true },
@@ -223,7 +273,7 @@ export async function create(actor: Actor, input: RoomInput, ip?: string) {
       tx,
     )
 
-    return created
+    return toRoomResponse(created)
   })
 
   return room
@@ -328,7 +378,7 @@ export async function update(actor: Actor, id: string, input: Partial<RoomInput>
       )
     }
 
-    return updated
+    return toRoomResponse(updated)
   })
 
   /*
@@ -395,7 +445,7 @@ export async function setActive(actor: Actor, id: string, isActive: boolean, for
       },
       tx,
     )
-    return row
+    return toRoomResponse(row)
   })
 
   return updated
@@ -513,4 +563,190 @@ export async function removeFeature(actor: Actor, id: string) {
   // it, which is what an admin tidying the list expects.
   await prisma.roomFeature.delete({ where: { id } })
   return { deleted: true, name: feature.name }
+}
+
+// ---------------------------------------------------------------------------
+// Closures (BR-R6, journey E-07)
+//
+// A closure takes a room out of service for a period: maintenance, a private
+// event, a burst pipe. It is NOT a booking — nobody organizes it, nobody is
+// invited, and it carries a reason rather than a title.
+//
+// Booking creation already refuses to overlap one (`findOverlappingClosure`
+// in BookingService) and the grid already draws them. These are the endpoints
+// that were deferred from M2 so an admin can actually create one, rather than
+// the feature being reachable only through the database.
+// ---------------------------------------------------------------------------
+
+/*
+ * Closures are given as ISO INSTANTS, not local wall clock.
+ *
+ * That matches `createClosureSchema`, and it matches one-off bookings. Local
+ * wall clock is reserved for recurrence rules, where it has to be: a weekly
+ * 09:00 must stay 09:00 across a DST change, so the rule cannot be stored as
+ * an instant. A closure happens once, so an instant is exact and there is no
+ * spring-forward gap to fall into.
+ */
+
+/** The room, with the location timezone used for any message we render. */
+async function closureTarget(actor: Actor, roomId: string) {
+  const room = await prisma.room.findFirst({
+    where: { id: roomId, organizationId: actor.organizationId },
+    select: {
+      id: true,
+      name: true,
+      locationId: true,
+      location: { select: { timezone: true } },
+    },
+  })
+  if (!room) throw new NotFoundError('That room')
+
+  await assertLocationInScope(actor, room.locationId, 'closure:manage')
+  if (
+    !can(actor, 'closure:manage', {
+      organizationId: actor.organizationId,
+      locationId: room.locationId,
+    })
+  ) {
+    throw new AuthorizationError()
+  }
+  return room
+}
+
+export async function listClosures(actor: Actor, roomId: string) {
+  const room = await prisma.room.findFirst({
+    where: { id: roomId, organizationId: actor.organizationId },
+    select: { id: true },
+  })
+  if (!room) throw new NotFoundError('That room')
+
+  // Readable by any authenticated user: the grid shows closures to everyone,
+  // so hiding the list would protect nothing (BR-P1).
+  return prisma.roomClosure.findMany({
+    where: { roomId },
+    orderBy: { startsAt: 'asc' },
+    select: {
+      id: true,
+      startsAt: true,
+      endsAt: true,
+      reason: true,
+      createdBy: { select: { fullName: true } },
+    },
+  })
+}
+
+export async function addClosure(
+  actor: Actor,
+  roomId: string,
+  input: { startsAt: string; endsAt: string; reason: string },
+  ip?: string,
+) {
+  const room = await closureTarget(actor, roomId)
+
+  const startsAt = new Date(input.startsAt)
+  const endsAt = new Date(input.endsAt)
+  if (endsAt.getTime() <= startsAt.getTime()) {
+    throw new ValidationError('The closure must end after it starts')
+  }
+
+  /*
+   * Bookings already in the closed period are reported rather than silently
+   * cancelled. Closing a room over somebody's meeting is a decision for a
+   * person — they may want to move it, or choose a different window — and a
+   * closure that quietly cancelled meetings would be a very unwelcome
+   * surprise. The same reasoning as BR-R4 for deactivation.
+   */
+  const affected = await prisma.booking.findMany({
+    where: {
+      roomId,
+      status: { in: ['PENDING_APPROVAL', 'CONFIRMED'] },
+      startsAt: { lt: endsAt },
+      endsAt: { gt: startsAt },
+    },
+    select: { id: true, title: true, startsAt: true },
+    orderBy: { startsAt: 'asc' },
+    take: 50,
+  })
+  if (affected.length > 0) {
+    throw new StateConflictError(
+      `That period already has ${affected.length} booking(s) in this room. Move or cancel them first.`,
+    )
+  }
+
+  try {
+    return await prisma.$transaction(async tx => {
+      const created = await tx.roomClosure.create({
+        data: {
+          roomId,
+          startsAt,
+          endsAt,
+          reason: input.reason,
+          createdById: actor.id,
+        },
+        select: { id: true, startsAt: true, endsAt: true, reason: true },
+      })
+
+      await audit.record(
+        {
+          actor,
+          eventType: 'CLOSURE_CREATED',
+          entityType: 'room',
+          entityId: roomId,
+          locationId: room.locationId,
+          after: {
+            closureId: created.id,
+            startsAt: startsAt.toISOString(),
+            endsAt: endsAt.toISOString(),
+            reason: input.reason,
+          },
+          reason: input.reason,
+          ip,
+        },
+        tx,
+      )
+      return created
+    })
+  } catch (err) {
+    // The `room_closures_no_overlap` exclusion constraint. Two overlapping
+    // closures are not wrong so much as meaningless, and the database is the
+    // only place that can decide it without a race.
+    const message = err instanceof Error ? err.message : ''
+    if (message.includes('room_closures_no_overlap')) {
+      throw new StateConflictError('That room already has a closure overlapping this period')
+    }
+    throw err
+  }
+}
+
+export async function removeClosure(actor: Actor, roomId: string, closureId: string, ip?: string) {
+  const room = await closureTarget(actor, roomId)
+
+  const existing = await prisma.roomClosure.findFirst({
+    where: { id: closureId, roomId },
+    select: { id: true, startsAt: true, endsAt: true, reason: true },
+  })
+  if (!existing) throw new NotFoundError('That closure')
+
+  await prisma.$transaction(async tx => {
+    await tx.roomClosure.delete({ where: { id: closureId } })
+    await audit.record(
+      {
+        actor,
+        eventType: 'CLOSURE_REMOVED',
+        entityType: 'room',
+        entityId: roomId,
+        locationId: room.locationId,
+        before: {
+          closureId: existing.id,
+          startsAt: existing.startsAt.toISOString(),
+          endsAt: existing.endsAt.toISOString(),
+          reason: existing.reason,
+        },
+        ip,
+      },
+      tx,
+    )
+  })
+
+  return { ok: true as const }
 }

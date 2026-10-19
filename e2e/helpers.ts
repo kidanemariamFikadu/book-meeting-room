@@ -63,4 +63,15 @@ export async function bookSlot(
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Title').fill(title)
   await dialog.getByRole('button', { name: /^Book room$/ }).click()
+
+  /*
+   * Waits for the booking's own page before returning.
+   *
+   * Clicking "Book room" navigates, and without this the helper returned
+   * while the calendar was still on screen. Callers that then captured
+   * `page.url()` got the calendar's URL, and the failure surfaced much later
+   * as a missing button on a page they thought was the booking.
+   */
+  await page.waitForURL(/\/bookings\/[0-9a-f-]{36}/)
+  await expect(page.getByRole('heading', { name: title })).toBeVisible()
 }

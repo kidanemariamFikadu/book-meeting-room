@@ -274,7 +274,9 @@ test.describe('E-10 permissions', () => {
     await signIn(page, ACCOUNTS.londonAdmin)
     await page.goto('/admin/rooms')
 
-    await expect(page.getByRole('heading', { name: 'Rooms' })).toBeVisible()
+    // Level 1: the per-location group headings read "Head Office · 4 rooms",
+    // which also match a bare name of "Rooms".
+    await expect(page.getByRole('heading', { level: 1, name: 'Rooms' })).toBeVisible()
     await expect(page.getByText('view only').first()).toBeVisible()
   })
 
@@ -290,7 +292,9 @@ test.describe('E-10 permissions', () => {
       ['/admin/settings', 'Organization settings'],
     ] as const) {
       await page.goto(path)
-      await expect(page.getByRole('heading', { name: heading })).toBeVisible()
+      // Level 1, because group headings within a page can repeat the word:
+      // the rooms screen has an "Head Office · 4 rooms" heading per location.
+      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
     }
   })
 })
