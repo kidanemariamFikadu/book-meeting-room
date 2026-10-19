@@ -1,0 +1,57 @@
+# Everything here is either rebuilt inside the image, irrelevant to it, or a
+# secret that must never be baked in.
+
+# Rebuilt in the image. Copying a host build in would also drag in native
+# binaries compiled for the wrong platform.
+node_modules
+**/node_modules
+dist
+**/dist
+client/dist-types
+*.tsbuildinfo
+
+# SECRETS. The production environment comes from the orchestrator.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Version control and CI
+.git
+.github
+.gitignore
+
+# Tests and their output: the image runs the app, it does not test it.
+e2e
+**/tests
+**/*.test.ts
+playwright.config.ts
+vitest.config.ts
+playwright-report
+test-results
+blob-report
+coverage
+.nyc_output
+
+# Editors, OS and caches
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+desktop.ini
+.cache
+.temp
+.tmp
+.eslintcache
+.vite
+
+# Local scratch and logs
+scratch
+*.log
+logs
+
+# Documentation does not belong in a runtime image.
+docs
+README.md

@@ -156,22 +156,33 @@ no location grants is organization-wide, which keeps the single-site case unchan
 - [ ] `.env` is not committed; secrets come only from the environment
 - [ ] `SESSION_SECRET` is at least 32 random bytes and unique to this installation
 - [ ] HTTPS enforced; HSTS enabled; certificate auto-renewal verified
-- [ ] CSP active with no `unsafe-inline`; verified with no console violations
-- [ ] Seed script confirmed to refuse to run with `NODE_ENV=production`
+- [x] CSP active with no `unsafe-inline`; verified with no console violations
+      Verified against the running production image: `script-src` and `style-src` are both `'self'`, with no `unsafe-inline`.
+- [x] Seed script confirmed to refuse to run with `NODE_ENV=production`
+      Verified: `prisma/seed.ts` exits when `NODE_ENV=production`.
 - [ ] Default demo accounts absent from the production database
 - [ ] First owner account created through a one-time bootstrap command, not a seeded password
 - [ ] Rate limits verified live, not just in tests
-- [ ] `npm audit --omit=dev` clean at high and critical
+- [x] `npm audit --omit=dev` clean at high and critical
+      Verified: `npm audit --omit=dev` reports **0 vulnerabilities**. Reaching that needed nodemailer 6 → 10 (four high advisories) and an `overrides` pin of `deepmerge-ts`, which is reached through the Prisma CLI.
 - [ ] Database backups running, and a restore **actually rehearsed** on a scratch host
 - [ ] SPF, DKIM and DMARC configured and verified for the sending domain
-- [ ] Error pages leak no stack traces in production
-- [ ] `/dev/emails` and the seed route are disabled outside development
-- [ ] The production client bundle contains no secrets — grep `client/dist` for any `VITE_`
+- [x] Error pages leak no stack traces in production
+      Verified against the running production image: errors return `{code, message, requestId}` and nothing more.
+- [x] `/dev/emails` and the seed route are disabled outside development
+      Verified: `/api/v1/dev/emails` throws NotFound when `config.isProduction`.
+- [x] The production client bundle contains no secrets — grep `client/dist` for any `VITE_`
       value that should not be public
-- [ ] Source maps either not shipped to production, or shipped deliberately and knowingly
-- [ ] SPA fallback does not shadow `/api` — an unknown `/api/*` path returns a JSON 404, not
+      Verified: no `VITE_` strings anywhere in `client/dist`.
+- [x] Source maps either not shipped to production, or shipped deliberately and knowingly
+      Decided: `sourcemap: 'hidden'` in `client/vite.config.ts`. The maps are built, so a
+      production stack trace can be symbolicated from the artifact, but nothing points a
+      browser at them and no visitor is handed the client source.
+- [x] SPA fallback does not shadow `/api` — an unknown `/api/*` path returns a JSON 404, not
       `index.html`
-- [ ] An authenticated employee account verified unable to reach any admin endpoint directly by URL
+      Verified against the running production image: `/api/v1/nope` returns a JSON 404.
+- [x] An authenticated employee account verified unable to reach any admin endpoint directly by URL
+      Covered by end-to-end journey E-10 in `e2e/booking.spec.ts`, and re-checked against the production image: an unauthenticated `/api/v1/admin/users` returns 401.
 - [ ] Logs confirmed free of credentials and tokens
 
 ## 9. Known limitations of v1

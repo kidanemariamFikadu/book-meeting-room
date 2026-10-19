@@ -17,7 +17,17 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    /*
+     * 'hidden' rather than true: the maps are still produced, but no
+     * `//# sourceMappingURL` comment points at them, so a browser never
+     * fetches one and a casual visitor is not handed the whole client source.
+     *
+     * They remain in `client/dist` so a production stack trace can still be
+     * symbolicated — keep them with the build artifact rather than serving
+     * them. A deliberate choice, which is what the security checklist asks
+     * for (docs/08-security.md section 8).
+     */
+    sourcemap: 'hidden',
     // Enforced in CI so the calendar cannot quietly grow a huge date library
     // (docs/10-testing.md, quality gate 10).
     chunkSizeWarningLimit: 250,

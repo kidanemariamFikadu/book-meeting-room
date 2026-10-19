@@ -40,8 +40,10 @@ export default defineConfig({
      * room; if you see "Worker exited unexpectedly", re-run before believing
      * the named failure.
      */
+    // Vitest 4 removed `poolOptions`; these are top-level now.
     pool: 'forks',
-    poolOptions: { forks: { minForks: 1, maxForks: 1 } },
+    minWorkers: 1,
+    maxWorkers: 1,
     include: ['server/tests/**/*.test.ts', 'shared/tests/**/*.test.ts'],
     setupFiles: ['server/tests/setup.ts'],
     testTimeout: 30_000,
