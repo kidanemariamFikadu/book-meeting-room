@@ -43,6 +43,17 @@ export const schema = z
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     TRUST_PROXY: int(0),
 
+    /**
+     * Bearer token for `GET /metrics`.
+     *
+     * Optional: with it unset, only a signed-in owner can read the endpoint,
+     * which is enough for a single installation whose owner looks at it by
+     * hand. Set it when a monitoring system needs to poll. 32 characters is
+     * the floor because a short one is worse than none — it invites a guess
+     * at an endpoint that reports when the system is struggling.
+     */
+    METRICS_TOKEN: z.string().min(32, 'Use at least 32 random characters').optional(),
+
     MAIL_TRANSPORT: z.enum(['smtp', 'console']).default('console'),
     SMTP_HOST: z.string().optional(),
     SMTP_PORT: int(587),

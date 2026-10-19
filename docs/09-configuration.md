@@ -75,6 +75,7 @@ half-configured state where, for example, email silently does not send.
 | `WORKERS_ENABLED` | `true` | Set `false` on extra instances to keep workers single-instance (A6) |
 | `TRUST_PROXY` | `1` | Hops to trust for the client IP behind a load balancer |
 | `RATE_LIMIT_DISABLED` | `false` | Test use only; refused in production |
+| `METRICS_TOKEN` | | Bearer token for `GET /metrics`. Unset, only a signed-in owner can read it. At least 32 random characters |
 
 ### Retention and housekeeping
 
@@ -338,6 +339,44 @@ DATABASE_URL=postgresql://…/roombook_restore_test npm start
 | HTTP 5xx rate | Above 1% over 5 minutes |
 | p95 latency | Above 1 s over 10 minutes |
 | Disk | Above 80% |
+
+Every signal above the disk row is served by **`GET /metrics`**, as JSON:
+
+```bash
+curl -H "Authorization: Bearer $METRICS_TOKEN" https://rooms.example.com/metrics
+```
+
+```json
+{ "status": "degraded",
+  "concerns": ["oldest queued email 612s old"],
+  "uptimeSeconds": 84230,
+  "memory": { "rssMb": 118, "heapUsedMb": 61 },
+  "http": { "windowSeconds": 300, "requests": 412, "errorRate5xx": 0, "p95Ms": 86 },
+  "outbox": { "queued": 3, "sending": 0, "failedLastHour": 0, "oldestQueuedAgeSeconds": 612 } }
+```
+
+`status` is `ok` or `degraded`, and `concerns` **names** what is wrong rather than leaving
+"degraded" to be investigated from scratch. It is there for a simple uptime checker that can
+only read one field; **alert on the numbers**, because a threshold compiled into the
+application is one you cannot tune without a deployment.
+
+**Not public.** A monitor authenticates with `METRICS_TOKEN`; a signed-in owner can also read
+it. Anyone else gets **404, not 403** — a 403 confirms the endpoint is there, and it reports
+when the system is struggling, which is precisely when to push at it.
+
+Two deliberate limits, stated rather than discovered:
+
+- **The HTTP window lives in memory** and resets with the process. It answers "is it healthy
+  now", not "what happened on Tuesday". There is no time-series store behind it.
+- **Scheduled reminders do not count as a stuck queue.** They sit `QUEUED` on purpose with a
+  future `scheduledAt`; including them would show a permanently unhealthy queue and train
+  whoever is on call to ignore the alert. `oldestQueuedAgeSeconds` counts only messages
+  already due.
+
+This is deliberately **not** a Prometheus client. For one process serving one organization
+(A1), a dependency bringing its own registry, exposition format and histogram implementation
+is a great deal of machinery to answer six questions. Replace it the day there is a second
+process to aggregate across.
 
 ## 6. First-run checklist for a new organization
 

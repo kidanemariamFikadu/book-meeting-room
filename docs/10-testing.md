@@ -230,6 +230,62 @@ Two ordering hazards have bitten here, and both are worth recognising:
   Not observed in CI, which has a machine to itself. If it appears there, raise the runner's
   memory before investigating the test.
 
+### Load testing
+
+```bash
+npm run build && RATE_LIMIT_DISABLED=true npm start   # one terminal
+npm run load-test                                     # another
+```
+
+`scripts/load-test.ts` has no dependencies, because a load test nobody can run tells you
+nothing. It measures three things and prints pass or fail against the NFR-1/NFR-2 targets.
+
+**Run the server with `RATE_LIMIT_DISABLED=true`.** The limiter is per-IP and a load generator
+is one IP, so without this you measure the limiter's rejection path and nothing else. The
+script detects a run dominated by 429s and says so rather than reporting a latency figure it
+never gathered. (`RATE_LIMIT_DISABLED` is refused outright when `NODE_ENV=production`.)
+
+Results on a developer laptop, PostgreSQL in Docker, 14 seeded bookings:
+
+| Measurement | Result | Target |
+|---|---|---|
+| Day view, one at a time | p50 53ms, **p95 65ms** | p95 ≤ 300ms ✓ |
+| Day view, 25 concurrent | p50 305ms, p95 367ms, no failures | none — see below |
+| Contention, 25 attempts on one slot | 1 created, 24 × 409, **0 errors** | exactly 1 winner ✓ |
+| Writes, 100 bookings, 10 concurrent | p50 219ms, **p95 253ms** | p95 ≤ 1000ms ✓ |
+
+The day view is measured **twice on purpose**. Sequentially it reports what the query costs,
+which is what the latency target means and what one user experiences. Concurrently it reports
+the queue through a finite connection pool. Quoting only the concurrent number makes a healthy
+service look like it missed its target by 60ms; quoting only the sequential one hides the
+throughput ceiling. Neither number alone is honest.
+
+> #### This found a real bug
+>
+> At **25** simultaneous attempts on one slot — double the 12 that T-20 exercises — every
+> attempt returned **500 after thirteen seconds**. Not a timeout: PostgreSQL `40P01`,
+> **deadlock detected**.
+>
+> A conflicting insert *waits* on the exclusion constraint rather than failing at once, and
+> with enough waiters on overlapping ranges the wait graph forms a cycle, which PostgreSQL
+> breaks by killing one transaction. A deadlock victim is rolled back completely, so retrying
+> is safe, and on the retry the winner has committed and the constraint fires cleanly.
+>
+> `BookingService` now retries a deadlock up to three times with jittered backoff — jittered,
+> because a fixed delay makes the same transactions collide again in the same order — and
+> treats an exhausted deadlock as a 409 rather than a 500, since in that code path the only
+> thing being contended is the slot. Afterwards: one winner, 24 clean conflicts, no errors,
+> and p50 down from 13.4s to 0.7s.
+>
+> Pinned by **T-20b**, which runs at 25 rather than 12. A regression test for a concurrency bug
+> has to run at the concurrency that caused it — at 12 this never reproduces.
+
+The script **creates bookings and leaves them behind**, so point it at development or staging.
+It refuses an `https://` target unless `LOAD_ALLOW_HTTPS=1`. Each run picks a different weekday
+and hour so a second run is not simply blocked by the first, and dates land on weekdays inside
+bookable hours — a weekend or an after-hours slot returns 422, which is the rule working and a
+measurement of nothing.
+
 ## 5. End-to-end journeys
 
 Each is written as a user narrative and asserts both the UI and the emails.

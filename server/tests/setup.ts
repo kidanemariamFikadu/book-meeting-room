@@ -13,6 +13,9 @@ process.env.LOG_LEVEL ??= 'silent'
 // every test would make unrelated suites fail once they tripped.
 process.env.RATE_LIMIT_DISABLED ??= 'true'
 process.env.APP_URL ??= 'http://localhost:5173'
+// Set so the bearer-token path of GET /metrics is testable; the endpoint has
+// a second route in for an owner's session, and both need covering.
+process.env.METRICS_TOKEN ??= 'test-metrics-token-at-least-32-chars-long'
 process.env.SESSION_SECRET ??= 'test-session-secret-at-least-32-chars-long'
 process.env.DATABASE_URL ??=
   /*

@@ -13,7 +13,10 @@ import helmet from 'helmet'
 import { config } from './config.js'
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js'
 import { requestContext } from './middleware/requestContext.js'
+import { sessionMiddleware } from './middleware/session.js'
+import { requestMetrics } from './observability/metrics.js'
 import { healthRouter } from './routes/health.js'
+import { metricsRouter } from './routes/metrics.js'
 import { apiRouter } from './routes/api/v1/index.js'
 import { mountStatic } from './static.js'
 
@@ -62,9 +65,25 @@ export function createApp(): Express {
 
   app.use(requestContext)
 
+  // Times every request for the 5xx-rate and latency signals. Immediately
+  // after requestContext so it covers everything the application answers.
+  app.use(requestMetrics)
+
   // Liveness and readiness, before anything that could fail, so an unhealthy
   // dependency still produces a meaningful answer.
   app.use(healthRouter)
+
+  /*
+   * Metrics sit beside the health probes and are guarded inside the router:
+   * a monitor reaches them with a bearer token, an owner with their session.
+   *
+   * The session middleware is applied HERE as well as under /api/v1, because
+   * the owner path needs a session and this route is mounted above the API.
+   * Without it `req.session` is undefined and an owner is turned away from
+   * their own metrics.
+   */
+  app.use('/metrics', sessionMiddleware)
+  app.use(metricsRouter)
 
   app.use('/api/v1', apiRouter)
 
