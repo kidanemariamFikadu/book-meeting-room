@@ -122,8 +122,39 @@ occurrence without disturbing the rest, and creating a 52-week series sends exac
 > The hardest milestone in the project. The preview-then-confirm flow is not optional polish —
 > without it, a series silently missing three weeks is a meeting people miss.
 
-### M4c — Two-way calendar sync · 10–12 days
-*Server:* OAuth with PKCE for Google and Microsoft, encrypted token storage with rotation,
+### M4c — Two-way calendar sync · 10–12 days — **SKIPPED**
+
+> **Not built. Skipped by the owner's decision on 2026-10-18**, after M4b, in favour of
+> moving directly to M5 and launch.
+>
+> This supersedes decisions **D9** and **D13** in `docs/00-overview.md` §9, which had settled
+> the question as two-way sync with *both* providers. Those entries record what was agreed at
+> specification time and are left as they stand; this note is the later and governing one.
+>
+> **What this means in practice.** Attendees still receive calendar invitations: every
+> notification carries a hand-written RFC 5545 `.ics` attachment with the correct `METHOD`,
+> `UID` and `SEQUENCE`, so a booking appears in Google Calendar, Outlook and Apple Calendar,
+> and a later move or cancellation updates that same event in place rather than adding a
+> second one. This was always specified as the fallback path, and it is now the only path.
+>
+> **What is therefore not available:** RSVP replies are not read back, so a booking does not
+> show who has accepted; a change made on the calendar side is not detected, so it is neither
+> reverted nor explained; and rooms are not mapped to provider room resources. None of these
+> affect the authoritative record, which is this application's own database.
+>
+> **Nothing was built and left dormant.** There is no OAuth code, no token storage, no sync
+> worker and no webhook endpoint, so there is no dead code to carry.
+>
+> The `CALENDAR_SYNC_ENABLED` setting does still exist in `server/src/config.ts`, because it
+> was added in M0 before the feature was dropped. **Setting it to `true` now refuses to start
+> the server**, with a message saying the feature is not implemented. That is deliberate: a
+> server that booted happily on the flag would simply never sync anything, and the first
+> anyone would know is a user asking why their calendar is empty.
+> `docs/13-calendar-sync.md` remains the specification to build from if this is picked up.
+>
+> The data model is unaffected: no model, column or constraint existed solely to serve sync.
+
+*Server (not built):* OAuth with PKCE for Google and Microsoft, encrypted token storage with rotation,
 the outbound sync queue, webhook endpoints with authenticity validation, incremental sync via
 sync tokens and delta links, the renewal and reconciliation workers, three-layer loop
 prevention, inbound conflict resolution with revert-and-notify, RSVP ingestion, room-resource

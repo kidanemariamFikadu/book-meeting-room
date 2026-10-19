@@ -1,7 +1,21 @@
 # 13 — Two-Way Calendar Integration
 
-> **Decision resolved:** v1 includes **two-way synchronization with Google Calendar and
-> Microsoft 365**, not only `.ics` attachments.
+> ## ⚠ NOT BUILT — this document is a specification, not a description
+>
+> **Milestone M4c was skipped by the owner's decision on 2026-10-18.** None of what follows
+> exists in the codebase: there is no OAuth flow, no token storage, no webhook endpoint, no
+> sync queue and no `CALENDAR_SYNC_ENABLED` flag. Read this as the plan to build from if the
+> feature is picked up, and see `docs/11-delivery-plan.md` § M4c for what was given up.
+>
+> **What ships instead** is the `.ics` path described in `docs/06-email-notifications.md`:
+> every notification carries an RFC 5545 attachment with the correct `METHOD`, `UID` and
+> `SEQUENCE`, so bookings land in Google Calendar, Outlook and Apple Calendar, and a move or
+> cancellation updates the same event rather than duplicating it. What is missing is the
+> inbound direction — RSVP replies, calendar-side edits, and room-resource mapping.
+
+> **Decision resolved (superseded):** v1 was to include **two-way synchronization with Google
+> Calendar and Microsoft 365**, not only `.ics` attachments. This was reversed on 2026-10-18;
+> the text below is preserved unchanged as the specification.
 
 This moves RoomBook from "a system that emails you about meetings" to "a system your calendar
 knows about". It is also the largest single source of operational complexity in the product,

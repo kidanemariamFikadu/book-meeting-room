@@ -9,12 +9,12 @@
 
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { Building2, Check, ChevronDown, LogOut, MapPin, Menu, User } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { Suspense, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 
 import { useAuth, usePermissions } from '../../auth/AuthProvider.js'
 import { useLocationScope } from '../../hooks/useLocationScope.js'
-import { Button } from '../ui/index.js'
+import { Button, FullPageSpinner } from '../ui/index.js'
 import s from './AppShell.module.css'
 
 export function AppShell() {
@@ -89,8 +89,15 @@ export function AppShell() {
         )}
       </header>
 
+      {/*
+        The boundary sits INSIDE the shell, so the navigation and location
+        switcher stay on screen while an on-demand admin chunk loads. Putting
+        it around the whole app would blank the page instead.
+      */}
       <main className={s.main} id="main">
-        <Outlet />
+        <Suspense fallback={<FullPageSpinner label="Loading page" />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   )

@@ -23,7 +23,13 @@ const base64Key = z
   .string()
   .refine(v => Buffer.from(v, 'base64').length === 32, 'Must decode to exactly 32 bytes')
 
-const schema = z
+/**
+ * Exported for tests only.
+ *
+ * `load()` ends in `process.exit(1)`, which a unit test cannot catch, so the
+ * guards are asserted against the schema directly.
+ */
+export const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: int(3000),
@@ -111,27 +117,26 @@ const schema = z
       fail('SMTP_HOST', 'SMTP_HOST is required when MAIL_TRANSPORT is "smtp"')
     }
 
-    // Calendar sync has several interdependent settings; checking them together
-    // is the only way to catch a half-configured integration before it fails
-    // against a live provider.
+    /*
+     * Two-way calendar sync (M4c) was skipped and is NOT IMPLEMENTED.
+     *
+     * The settings below were specified before that decision. They are kept so
+     * the shape is ready if the feature is picked up, but enabling the flag
+     * must not look like it worked: there is no OAuth flow, no sync worker and
+     * no webhook endpoint behind it, so a server that booted happily with
+     * CALENDAR_SYNC_ENABLED=true would simply never sync anything, and the
+     * first anyone would know is a user asking why their calendar is empty.
+     *
+     * Refusing to start is the honest behaviour. Invitations still reach
+     * attendees as .ics attachments, which is the shipped path.
+     */
     if (env.CALENDAR_SYNC_ENABLED) {
-      if (!env.CALENDAR_TOKEN_KEY) {
-        fail('CALENDAR_TOKEN_KEY', 'A 32-byte base64 key is required to encrypt OAuth tokens')
-      }
-      const hasGoogle = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)
-      const hasMicrosoft = Boolean(env.MICROSOFT_CLIENT_ID && env.MICROSOFT_CLIENT_SECRET)
-      if (!hasGoogle && !hasMicrosoft) {
-        fail(
-          'GOOGLE_CLIENT_ID',
-          'Configure at least one calendar provider, or set CALENDAR_SYNC_ENABLED=false',
-        )
-      }
-      if (!env.CALENDAR_WEBHOOK_BASE_URL) {
-        fail(
-          'CALENDAR_WEBHOOK_BASE_URL',
-          'A publicly reachable HTTPS base URL is required; providers will not deliver to localhost',
-        )
-      }
+      fail(
+        'CALENDAR_SYNC_ENABLED',
+        'Two-way calendar sync is not implemented (milestone M4c was skipped) — set ' +
+          'CALENDAR_SYNC_ENABLED=false. Invitations are sent as .ics attachments instead; ' +
+          'see docs/13-calendar-sync.md',
+      )
     }
   })
 

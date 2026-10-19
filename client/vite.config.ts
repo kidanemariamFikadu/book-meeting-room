@@ -21,5 +21,26 @@ export default defineConfig({
     // Enforced in CI so the calendar cannot quietly grow a huge date library
     // (docs/10-testing.md, quality gate 10).
     chunkSizeWarningLimit: 250,
+    rollupOptions: {
+      output: {
+        /*
+         * Dependencies are split from application code.
+         *
+         * They change on an upgrade, perhaps monthly; the application changes
+         * on every deployment. Kept together, one typo fix makes every
+         * returning user re-download React, Radix and the query client. Split,
+         * their cached copy survives.
+         *
+         * The admin screens are split separately, by React.lazy in App.tsx.
+         */
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'react'
+          if (id.includes('@tanstack')) return 'query'
+          if (id.includes('@radix-ui')) return 'radix'
+          return 'vendor'
+        },
+      },
+    },
   },
 })

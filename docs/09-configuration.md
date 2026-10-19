@@ -29,11 +29,18 @@ half-configured state where, for example, email silently does not send.
 | `MAIL_FROM_ADDRESS` | `rooms@acme.com` | Must be a domain with SPF/DKIM configured |
 | `MAIL_REPLY_TO` | | Optional global fallback; booking mail sets the organizer instead |
 
-### Calendar integration ([13](13-calendar-sync.md))
+### Calendar integration ([13](13-calendar-sync.md)) — **NOT IMPLEMENTED**
+
+> **Milestone M4c was skipped (2026-10-18), so none of these settings do anything.** They are
+> listed for whoever picks the feature up. **`CALENDAR_SYNC_ENABLED=true` refuses to start the
+> server**, rather than booting and silently syncing nothing.
+>
+> Attendees still receive calendar invitations: see the `.ics` attachments in
+> [06-email-notifications.md](06-email-notifications.md), which need no configuration.
 
 | Variable | Default | Notes |
 |----------|---------|-------|
-| `CALENDAR_SYNC_ENABLED` | `false` | **Feature flag.** Ships off; enabled per organization after the `.ics` path is proven |
+| `CALENDAR_SYNC_ENABLED` | `false` | **Must stay `false`.** Setting it `true` aborts startup with "not implemented" |
 | `CALENDAR_TOKEN_KEY` | | 32-byte base64 AES-256-GCM key. **Stored outside the database.** Losing it forces every user to reconnect |
 | `CALENDAR_TOKEN_KEY_PREVIOUS` | | Second key during rotation, so tokens re-encrypt without reconnection |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | | From Google Cloud Console |
@@ -45,9 +52,10 @@ half-configured state where, for example, email silently does not send.
 | `CALENDAR_SYNC_POLL_MS` | `10000` | Outbound sync worker |
 | `CALENDAR_RECONCILE_HOURS` | `6` | Backstop sweep when a webhook is missed |
 
-> **Local development:** webhooks cannot reach `localhost`. Use a tunnel (`cloudflared`,
-> `ngrok`) and set `CALENDAR_WEBHOOK_BASE_URL` to the tunnel URL, or leave
-> `CALENDAR_SYNC_ENABLED=false` and work against the `.ics` path, which is the default.
+> **Local development (if the feature is ever built):** webhooks cannot reach `localhost`.
+> Use a tunnel (`cloudflared`, `ngrok`) and set `CALENDAR_WEBHOOK_BASE_URL` to the tunnel URL,
+> or leave `CALENDAR_SYNC_ENABLED=false` and work against the `.ics` path, which is both the
+> default and, today, the only path.
 
 ### Recurrence ([12](12-recurrence.md))
 
