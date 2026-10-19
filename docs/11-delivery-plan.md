@@ -185,6 +185,32 @@ office admin.
 **Done when:** every item on the pre-launch checklist is ticked and the office admin has moved
 a real booking unaided.
 
+#### Status
+
+| | |
+|---|---|
+| Accessibility — axe plus the keyboard contract | **Done.** `e2e/accessibility.spec.ts` |
+| Responsive pass | **Done** at 390 px, `e2e/mobile.spec.ts` (journey E-09) |
+| End-to-end journeys against the built artifact | **Done.** E-01…E-12, all but the two calendar-sync ones, which are moot |
+| Bundle budget and admin code splitting | **Done.** Largest chunk 224 kB; application code 31 kB gzipped |
+| Load testing | **Done.** `npm run load-test`; see [10 §4](10-testing.md) for results and the deadlock it found |
+| Index review | **Done.** Day view 12.8 ms → 0.5 ms at 140k bookings |
+| Cleanup worker and retention | **Done.** `CleanupWorker`, 17 tests |
+| Logging and metrics | **Done.** `GET /metrics`, see [09 §5](09-configuration.md) |
+| Dockerfile and deployment | **Done.** Five-stage build, `docker-compose.prod.yml`, verified by running the image |
+| Admin user guide | **Done.** [16-admin-guide.md](16-admin-guide.md) |
+| Security checklist | **10 of 18** ticked, each with the evidence. The rest need the real deployment |
+| Backup and restore rehearsal | **Outstanding** — needs the real host |
+| First-run walkthrough | **Outstanding** — needs an hour of the office admin's time |
+
+The eight unticked checklist items are all of a kind: HTTPS and certificate renewal, live
+rate-limit verification, backups and a restore rehearsal, SPF/DKIM/DMARC, demo accounts absent
+from production, and logs confirmed free of credentials. None can be honestly ticked from a
+developer machine, and ticking them anyway would be worse than leaving them open.
+
+Two things are also still needed from the owner: **the real room and location list** (every
+room in the system today is fictional seed data) and the organization's logo and sending name.
+
 ### Totals
 
 | Milestone | Low | High |

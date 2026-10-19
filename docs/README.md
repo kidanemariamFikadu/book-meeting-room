@@ -53,6 +53,7 @@ sooner.
 | 13 | [Calendar Integration](13-calendar-sync.md) | Two-way Google / Microsoft 365 sync, OAuth, conflict resolution | Developers, IT |
 | 14 | [Multiple Locations](14-multi-location.md) | Locations as first-class, scoped admins, settings inheritance, timezones | Everyone |
 | 15 | [Approval Workflow](15-approvals.md) | Rooms that need sign-off: holding slots, expiry, approvers | Everyone |
+| 16 | [Guide for the Office Admin](16-admin-guide.md) | **Written for the person who looks after the rooms, not for a developer.** How to book, move, cancel, approve, close a room, add rooms, invite people — and what RoomBook deliberately does not do | Office admin |
 
 ## How to review this
 
