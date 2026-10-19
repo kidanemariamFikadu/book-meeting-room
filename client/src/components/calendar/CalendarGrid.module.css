@@ -8,7 +8,13 @@
 
 .wrapper {
   --room-col: 11rem;
-  --row-height: 46px;
+  /*
+   * Taller rows. At 46px a booking block had room for its title or its
+   * organizer, not both, and four rooms left most of a 900px screen empty
+   * below the grid. 62px is still compact enough that a dozen rooms fit
+   * without scrolling.
+   */
+  --row-height: 62px;
 }
 
 .scroller {
@@ -52,13 +58,21 @@
   border-bottom: 1px solid var(--color-border);
 }
 
+/*
+ * Hour labels sit to the RIGHT of their gridline, not centred on it.
+ *
+ * Centring meant the first label was half-hidden behind the sticky room
+ * column — the grid opened reading ":00", which is not a time. Left-aligning
+ * costs a little precision at a glance and gains a readable first hour, and
+ * the gridline itself still marks the exact position.
+ */
 .axisMark {
   position: absolute;
   top: 8px;
+  padding-left: 3px;
   font-family: var(--font-mono);
   font-size: 0.625rem;
   color: var(--color-text-subtle);
-  transform: translateX(-50%);
   white-space: nowrap;
 }
 
@@ -227,12 +241,21 @@
 }
 
 /* ---- Now line ---- */
+
+/*
+ * The secondary brand colour, not danger red.
+ *
+ * "It is twenty past eleven" is not an error, and a red line down the middle
+ * of the grid reads as one — the same colour the app uses for a failed
+ * booking and a destructive button. Amber carries the meaning the line
+ * actually has: this is the present moment, mind the gap.
+ */
 .nowLine {
   position: absolute;
   top: 30px;
   bottom: 0;
   width: 2px;
-  background: var(--color-danger);
+  background: var(--color-secondary);
   pointer-events: none;
   z-index: 1;
 }
@@ -243,8 +266,10 @@
   left: -3px;
   width: 8px;
   height: 8px;
-  background: var(--color-danger);
+  background: var(--color-secondary);
   border-radius: 50%;
+  /* A ring, so the dot stays visible where it crosses a booking block. */
+  box-shadow: 0 0 0 2px var(--color-surface);
 }
 
 /* ---- Legend ---- */
