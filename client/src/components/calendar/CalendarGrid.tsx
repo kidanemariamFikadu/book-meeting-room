@@ -208,6 +208,12 @@ export function CalendarGrid({ data, slotMinutes = 15, onSelect, onOpenBooking }
   }
 
   const nowMinutes = useNowMinutes(timezone)
+  /*
+   * A timestamp that refreshes with the minute tick above, so a meeting
+   * starts reading as finished the minute it ends rather than whenever the
+   * page next happens to re-render.
+   */
+  const now = Date.now()
   const nowVisible = nowMinutes >= dayStart && nowMinutes <= dayEnd
   const nowPercent = ((nowMinutes - dayStart) / (dayEnd - dayStart)) * 100
 
@@ -246,6 +252,7 @@ export function CalendarGrid({ data, slotMinutes = 15, onSelect, onOpenBooking }
               roomIndex={roomIndex}
               dayStart={dayStart}
               dayEnd={dayEnd}
+              now={now}
               timezone={timezone}
               totalSlots={totalSlots}
               selection={selection?.roomIndex === roomIndex ? selection : null}
@@ -286,6 +293,9 @@ export function CalendarGrid({ data, slotMinutes = 15, onSelect, onOpenBooking }
           <span className={`${s.legendSwatch} ${s.legendPending}`} aria-hidden /> Awaiting approval
         </span>
         <span className={s.legendItem}>
+          <span className={`${s.legendSwatch} ${s.legendPast}`} aria-hidden /> Finished
+        </span>
+        <span className={s.legendItem}>
           <span className={`${s.legendSwatch} ${s.legendClosed}`} aria-hidden /> Closed
         </span>
         <span className={s.legendItem}>Click or drag an empty area to book.</span>
@@ -302,6 +312,8 @@ interface RoomRowProps {
   dayStart: number
   dayEnd: number
   timezone: string
+  /** Re-read each minute, so "finished" becomes true as the meeting ends. */
+  now: number
   totalSlots: number
   selection: { from: number; to: number } | null
   cursor: number | null
@@ -316,6 +328,7 @@ function RoomRow({
   room,
   dayStart,
   dayEnd,
+  now,
   timezone,
   totalSlots,
   selection,
@@ -400,10 +413,21 @@ function RoomRow({
         )}
 
         {room.busy.map(b => {
+          /*
+           * A meeting that has ended is not the same as one about to
+           * start, and the grid drew them identically — last Tuesday's
+           * standup looked exactly as live as tomorrow's. There is no
+           * COMPLETED status to read: a booking is finished when its end
+           * time has passed, derived rather than stored so that nothing
+           * has to sweep the table to keep it true.
+           */
+          const hasEnded = new Date(b.endsAt).getTime() <= now
+
           const cls = [
             s.booking,
             b.isMine ? s.bookingMine : '',
             b.status === 'PENDING_APPROVAL' ? s.bookingPending : '',
+            hasEnded ? s.bookingPast : '',
           ]
             .filter(Boolean)
             .join(' ')
@@ -419,7 +443,7 @@ function RoomRow({
               }}
               onPointerDown={e => e.stopPropagation()}
               onClick={() => onOpenBooking(b.bookingId)}
-              aria-label={`${room.name}, ${timeInZone(new Date(b.startsAt), timezone)} to ${timeInZone(new Date(b.endsAt), timezone)}, ${b.title}${b.organizer ? `, ${b.organizer.fullName}` : ''}, booked`}
+              aria-label={`${room.name}, ${timeInZone(new Date(b.startsAt), timezone)} to ${timeInZone(new Date(b.endsAt), timezone)}, ${b.title}${b.organizer ? `, ${b.organizer.fullName}` : ''}, ${hasEnded ? 'finished' : 'booked'}`}
             >
               <span className={s.blockLabel}>
                 {b.title}

@@ -35,6 +35,15 @@ export interface BookingSubject {
   endsAt: Date
   seriesId?: string | null
   attendeeUserIds?: string[]
+  /**
+   * Whether this booking shows only "Busy" to people outside it (BR-P3).
+   *
+   * Absent was treated as public, which is the safe default for a FIELD but
+   * not for a decision: the viewDetails rule could not see privacy at all, so
+   * it could not honour it, and the calendar grew its own copy of the logic
+   * instead. Callers asking about details must pass it.
+   */
+  isPrivate?: boolean
 }
 
 export interface RoomSubject {
@@ -145,10 +154,21 @@ export function can(
     case 'booking:viewDetails': {
       const b = subject as BookingSubject | undefined
       if (!b) return false
-      if (isAdmin(actor) && scoped) return true // admins always see details (BR-P3)
+
+      /*
+       * An ordinary booking is visible to everyone signed in (BR-P2). This
+       * case was missing, so the rule denied details on NON-private bookings
+       * too — it disagreed with the calendar, which had its own inline copy
+       * of the logic and got it right. Two definitions of one rule, and the
+       * wrong one was the shared one.
+       */
+      if (!b.isPrivate) return true
+
+      // From here the booking is private, and shows only "Busy" (BR-P3).
+      if (isAdmin(actor) && scoped) return true // admins need details to move it
       if (b.organizerId === actor.id) return true
       if (b.attendeeUserIds?.includes(actor.id)) return true
-      return false // a private booking shows only "Busy"
+      return false
     }
 
     // ---- Creating ----

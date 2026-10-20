@@ -128,6 +128,19 @@ export function MyBookingsPage() {
 
 function BookingRow({ booking, muted = false }: { booking: BookingDetail; muted?: boolean }) {
   const tz = booking.room.location.timezone
+
+  /*
+   * A meeting that has ended reads "Finished", not "Confirmed".
+   *
+   * The status alone could not say it: there is no COMPLETED status, by
+   * design, because a booking being over is derived from its end time and
+   * nothing should have to sweep the table to keep a stored flag true. The
+   * detail page already said so; the row it was reached from did not, so a
+   * list of past meetings all claimed to be confirmed and upcoming.
+   */
+  const hasEnded = new Date(booking.endsAt).getTime() <= Date.now()
+  const isTerminal = booking.status === 'CANCELLED' || booking.status === 'REJECTED'
+
   return (
     <Link to={`/bookings/${booking.id}`} className={muted ? `${s.row} ${s.rowMuted}` : s.row}>
       <span className={s.rowSwatch} style={{ background: booking.room.colour }} aria-hidden />
@@ -143,7 +156,14 @@ function BookingRow({ booking, muted = false }: { booking: BookingDetail; muted?
           until {timeInZone(new Date(booking.endsAt), tz)}
         </span>
       </span>
-      <StatusBadge status={booking.status} />
+      {/* A cancelled meeting is cancelled, whenever it was: the status still
+          leads. "Finished" only replaces a status that would otherwise read
+          as though the meeting were still ahead. */}
+      {hasEnded && !isTerminal ? (
+        <Badge tone="neutral">Finished</Badge>
+      ) : (
+        <StatusBadge status={booking.status} />
+      )}
     </Link>
   )
 }
