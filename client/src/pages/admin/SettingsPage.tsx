@@ -5,15 +5,27 @@
  * says so explicitly — a value changed here moves anything that has not
  * overridden it.
  *
- * The settings endpoint arrives with the booking engine; until then this screen
- * states the active defaults rather than pretending to be editable, which would
- * be a form that silently does nothing.
+ * The NOTIFICATION settings are editable; the booking defaults below them are
+ * still read-only, and the screen says which is which rather than showing a
+ * form that silently does nothing.
  */
 
 import { Info } from 'lucide-react'
 
-import { useLocations } from '../../api/hooks.js'
-import { Card, InfoNotice, PageHeader, Skeleton } from '../../components/ui/index.js'
+import {
+  useLocations,
+  useNotificationSettings,
+  useUpdateNotificationSettings,
+} from '../../api/hooks.js'
+import {
+  Card,
+  Checkbox,
+  ErrorNotice,
+  InfoNotice,
+  PageHeader,
+  Skeleton,
+  useToast,
+} from '../../components/ui/index.js'
 import s from './admin.module.css'
 
 /** Mirrors the defaults in prisma/schema.prisma (OrgSettings). */
@@ -26,11 +38,62 @@ const DEFAULTS: Array<{ label: string; value: string; note: string }> = [
   { label: 'Bookable ahead', value: '90 days', note: 'How far in advance staff may book' },
   { label: 'Minimum notice', value: 'None', note: 'Lead time required before a booking starts' },
   { label: 'Reminder', value: '15 minutes before', note: 'Sent to the organizer' },
-  { label: 'Attendee emails', value: 'Organizer only', note: 'Your choice for v1; a single toggle enables attendees later' },
   { label: 'Booking history kept', value: '24 months', note: 'Then archived. Audit records are kept longer' },
   { label: 'Recurring horizon', value: '365 days', note: 'How far ahead a repeating meeting is materialized' },
   { label: 'Approval window', value: '24 hours', note: 'An unanswered request expires and frees the room' },
 ]
+
+/**
+ * Who gets emailed about a meeting.
+ *
+ * Editable because the answer is a policy decision, not a default anyone
+ * inherits — and because a guest field that collects people while the
+ * organization is set to email nobody but the organizer is a trap.
+ */
+function Notifications() {
+  const { data, isPending, error } = useNotificationSettings()
+  const update = useUpdateNotificationSettings()
+  const toast = useToast()
+
+  if (isPending) return <Skeleton rows={2} />
+  if (error) return <ErrorNotice title="Could not load the notification settings" error={error} />
+
+  const set = (field: 'notifyAttendees' | 'allowExternalAttendees', value: boolean) =>
+    update.mutate(
+      { [field]: value },
+      { onSuccess: () => toast.show('Saved') },
+    )
+
+  return (
+    <Card>
+      <h2 className={s.sectionTitle}>Notifications</h2>
+      <p className={s.sectionHint}>
+        Who hears about a meeting besides the person who booked it. Saved as you change them.
+      </p>
+
+      <Checkbox
+        label="Email everyone invited to a meeting"
+        description="Attendees and guests receive an invitation with a calendar attachment, and are told when it moves or is cancelled. Turn this off and only the organizer is emailed."
+        checked={data.notifyAttendees}
+        onChange={e => set('notifyAttendees', e.target.checked)}
+      />
+
+      <Checkbox
+        label="Allow guests from outside the organization"
+        description="Lets a booking include an email address that belongs to nobody here — a client, a candidate, a supplier. Turn this off and only colleagues can be added."
+        checked={data.allowExternalAttendees}
+        onChange={e => set('allowExternalAttendees', e.target.checked)}
+      />
+
+      {!data.notifyAttendees && data.allowExternalAttendees && (
+        <p className={s.muted}>
+          Guests can be added to a meeting but will not be emailed about it, so somebody has to
+          tell them another way.
+        </p>
+      )}
+    </Card>
+  )
+}
 
 export function SettingsPage() {
   const { data: locations, isPending } = useLocations({ includeInactive: true })
@@ -42,12 +105,16 @@ export function SettingsPage() {
         description="The defaults everything inherits from. A location or a room can override most of them."
       />
 
+      <Notifications />
+
+      <div className={s.spacedBottom} />
+
       <InfoNotice>
-        <strong>These are read-only for now.</strong>
+        <strong>The booking defaults below are read-only for now.</strong>
         <p>
-          The editable form lands with the booking engine, when changing a limit can actually
-          affect a booking. Showing an editable form that silently does nothing would be worse than
-          showing the real values.
+          Changing a limit here would move bookings that already exist, so that form waits until
+          it can say what it is about to affect. Showing an editable form that silently does
+          nothing would be worse than showing the real values.
         </p>
       </InfoNotice>
 

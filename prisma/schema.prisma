@@ -137,6 +137,7 @@ enum AuditEventType {
   USER_ROLE_CHANGED
   USER_LOCATION_ACCESS_CHANGED
   USER_DEACTIVATED
+  SETTINGS_UPDATED
   LOGIN_SUCCEEDED
   LOGIN_FAILED
   CALENDAR_CONNECTED
@@ -199,10 +200,12 @@ model OrgSettings {
   minNoticeMinutes       Int     @default(0)
   reminderLeadMinutes    Int     @default(15)
 
-  /// D6: ships false — only organizers receive RoomBook email in v1. Every
-  /// attendee template is built and tested, just gated, so expanding later is a
-  /// toggle rather than a build. See docs/06-email-notifications.md section 1c.
-  notifyAttendees        Boolean @default(false)
+  /// D6, REVISED: ships true. Originally organizer-only, on the reasoning
+  /// that attendee mail could be enabled later by a toggle. It now is: people
+  /// invited to a meeting are emailed an invitation with a calendar
+  /// attachment, and an owner can turn it off. A guest field that silently
+  /// emails nobody would be worse than no guest field.
+  notifyAttendees        Boolean @default(true)
   allowExternalAttendees Boolean @default(true)
 
   bookingRetentionMonths  Int @default(24)

@@ -185,6 +185,15 @@ export interface DayAvailability {
   locationId: string
   locationName: string
   rooms: RoomAvailability[]
+  /**
+   * The two settings the booking dialog needs to describe what will happen.
+   *
+   * Without them it could not say whether a guest from outside is allowed,
+   * nor whether anyone but the organizer will actually be emailed — and a
+   * guest field that silently sends nothing is worse than no guest field.
+   */
+  notifyAttendees: boolean
+  allowExternalAttendees: boolean
 }
 
 export interface AvailabilityFilters {
@@ -216,7 +225,15 @@ export async function dayAvailability(
       })
 
   if (!location) {
-    return { date, timezone: 'UTC', locationId: '', locationName: '', rooms: [] }
+    return {
+      date,
+      timezone: 'UTC',
+      locationId: '',
+      locationName: '',
+      rooms: [],
+      notifyAttendees: true,
+      allowExternalAttendees: true,
+    }
   }
 
   const timezone = location.timezone
@@ -242,7 +259,14 @@ export async function dayAvailability(
   })
 
   if (rooms.length === 0) {
-    return { date, timezone, locationId: location.id, locationName: location.name, rooms: [] }
+    return {
+      date,
+      timezone,
+      locationId: location.id,
+      locationName: location.name,
+      rooms: [],
+      ...(await notificationSettings(actor.organizationId)),
+    }
   }
 
   const roomIds = rooms.map(r => r.id)
@@ -369,6 +393,19 @@ export async function dayAvailability(
     locationId: location.id,
     locationName: location.name,
     rooms: result,
+    ...(await notificationSettings(actor.organizationId)),
+  }
+}
+
+/** Who gets emailed, and whether outsiders may be added at all. */
+async function notificationSettings(organizationId: string) {
+  const settings = await prisma.orgSettings.findUnique({
+    where: { organizationId },
+    select: { notifyAttendees: true, allowExternalAttendees: true },
+  })
+  return {
+    notifyAttendees: settings?.notifyAttendees ?? true,
+    allowExternalAttendees: settings?.allowExternalAttendees ?? true,
   }
 }
 

@@ -1,0 +1,150 @@
+/* The guest field: people already on the meeting, and a box to add more. */
+
+.wrap {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guest {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2);
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-md);
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--color-on-fill);
+  background: var(--color-accent);
+  border-radius: 50%;
+}
+
+.who {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.name,
+.email {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.name {
+  font-size: var(--text-sm);
+}
+.email {
+  font-size: var(--text-caption);
+  color: var(--color-text-subtle);
+}
+
+/*
+ * "Guest" in words. Someone from outside the organization is worth marking,
+ * and a colour alone would not say it (NFR-5).
+ */
+.badge {
+  flex: none;
+  padding: 2px var(--space-2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--color-secondary-ink);
+  background: var(--color-secondary-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--color-text-muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+}
+.remove:hover {
+  color: var(--color-danger);
+  background: var(--color-surface);
+}
+
+.inputRow {
+  display: flex;
+}
+
+.input {
+  width: 100%;
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+.input::placeholder {
+  color: var(--color-text-subtle);
+}
+
+.suggestions {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.option {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+}
+.optionActive {
+  background: var(--color-accent-subtle);
+}
+.optionIcon {
+  flex: none;
+  color: var(--color-text-subtle);
+}
+.optionEmail {
+  margin-left: var(--space-2);
+  color: var(--color-text-subtle);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--text-caption);
+  color: var(--color-text-subtle);
+}

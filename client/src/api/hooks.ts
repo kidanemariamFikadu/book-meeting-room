@@ -303,6 +303,43 @@ export const useRemoveClosure = () =>
   )
 
 // ---------------------------------------------------------------------------
+// Organization settings
+// ---------------------------------------------------------------------------
+
+export interface NotificationSettings {
+  /** Whether attendees and guests are emailed, or only the organizer (D6). */
+  notifyAttendees: boolean
+  /** Whether people from outside the organization may be added at all. */
+  allowExternalAttendees: boolean
+}
+
+export function useNotificationSettings() {
+  return useQuery({
+    queryKey: ['settings', 'notifications'],
+    queryFn: () =>
+      api.get<Envelope<NotificationSettings>>('/settings/notifications').then(r => r.data),
+    staleTime: 60_000,
+  })
+}
+
+export function useUpdateNotificationSettings() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: Partial<NotificationSettings>) =>
+      api.patch<Envelope<NotificationSettings>>('/settings/notifications', body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['settings'] })
+      /*
+       * The day view carries these settings so the booking dialog can say
+       * what will happen. Leave it cached and the dialog goes on promising
+       * guests an email that will not be sent.
+       */
+      void qc.invalidateQueries({ queryKey: ['availability'] })
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
 // Features
 // ---------------------------------------------------------------------------
 
@@ -431,6 +468,10 @@ export interface RoomAvailability {
 }
 
 export interface DayAvailability {
+  /** Whether attendees and guests are emailed, or only the organizer (D6). */
+  notifyAttendees: boolean
+  /** Whether people from outside the organization may be added at all. */
+  allowExternalAttendees: boolean
   date: string
   timezone: string
   locationId: string

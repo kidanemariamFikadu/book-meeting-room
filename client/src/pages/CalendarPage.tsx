@@ -60,6 +60,8 @@ export function CalendarPage() {
        * room instead, and they were not told.
        */
       requiresApproval: room.requiresApproval,
+      notifyAttendees: data!.notifyAttendees,
+      allowExternalAttendees: data!.allowExternalAttendees,
     })
   }
 

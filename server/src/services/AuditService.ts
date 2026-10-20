@@ -31,7 +31,7 @@ export interface AuditActor {
 export interface AuditInput {
   actor: AuditActor
   eventType: AuditEventType
-  entityType: 'booking' | 'series' | 'room' | 'location' | 'user' | 'session' | 'display'
+  entityType: 'booking' | 'series' | 'room' | 'location' | 'user' | 'session' | 'display' | 'organization'
   entityId: string
   locationId?: string | null
   before?: unknown

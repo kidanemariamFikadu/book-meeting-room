@@ -19,6 +19,7 @@ import { seriesRouter } from './series.js'
 import { availabilityRouter, bookingsRouter } from './bookings.js'
 import { locationsRouter } from './locations.js'
 import { roomsRouter } from './rooms.js'
+import { settingsRouter } from './settings.js'
 import { accountRouter, usersRouter } from './users.js'
 
 export const apiRouter: Router = Router()
@@ -57,6 +58,7 @@ apiRouter.use('/account', accountRouter)
 apiRouter.use('/locations', locationsRouter)
 apiRouter.use('/rooms', roomsRouter)
 apiRouter.use('/availability', availabilityRouter)
+apiRouter.use('/settings', settingsRouter)
 apiRouter.use('/bookings', bookingsRouter)
 apiRouter.use('/series', seriesRouter)
 apiRouter.use('/approvals', approvalsRouter)
