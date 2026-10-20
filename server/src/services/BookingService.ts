@@ -206,6 +206,54 @@ export type BookingWithContext = Prisma.BookingGetPayload<{ include: typeof book
 // Reading
 // ---------------------------------------------------------------------------
 
+/**
+ * Whether this viewer may see more than "Busy" (BR-P2, BR-P3).
+ *
+ * One place, so the calendar, the booking page and the conflict panel cannot
+ * disagree about who may read a private meeting.
+ */
+export function maySeeDetails(actor: Actor, booking: BookingWithContext): boolean {
+  return can(actor, 'booking:viewDetails', {
+    organizationId: booking.organizationId,
+    organizerId: booking.organizerId,
+    locationId: booking.room.location.id,
+    status: booking.status,
+    startsAt: booking.startsAt,
+    endsAt: booking.endsAt,
+    isPrivate: booking.isPrivate,
+    attendeeUserIds: booking.attendees
+      .map(a => a.userId)
+      .filter((v): v is string => v !== null),
+  })
+}
+
+/**
+ * Replaces the parts of a private booking the viewer may not read.
+ *
+ * REDACTED HERE, not in the client. `GET /bookings/:id` returned the row
+ * exactly as stored, so anyone signed in who had a booking id could read the
+ * title, the description, the organizer and the whole attendee list of a
+ * meeting marked private — the calendar hid it and the endpoint behind the
+ * calendar did not.
+ *
+ * The time, the room and the status stay: a private meeting still occupies
+ * the room, and pretending otherwise would make availability lie (BR-P1).
+ */
+export function redactForViewer(actor: Actor, booking: BookingWithContext): BookingWithContext {
+  if (maySeeDetails(actor, booking)) return booking
+
+  return {
+    ...booking,
+    title: 'Busy',
+    description: null,
+    // The organizer's name is a detail of the meeting, not of the room.
+    organizer: { id: '', fullName: 'Private', email: '' },
+    attendees: [],
+    approvalNote: null,
+    cancellationReason: null,
+  }
+}
+
 export async function getById(actor: Actor, id: string): Promise<BookingWithContext> {
   const booking = await prisma.booking.findFirst({
     // Scoped by organization, so an id from elsewhere reads as missing rather
@@ -214,7 +262,7 @@ export async function getById(actor: Actor, id: string): Promise<BookingWithCont
     include: bookingInclude,
   })
   if (!booking) throw new NotFoundError('That booking')
-  return booking
+  return redactForViewer(actor, booking)
 }
 
 export interface ListFilters {
@@ -332,17 +380,26 @@ function describeConflict(
     organizer: { fullName: string }
   },
 ) {
-  const maySee =
-    !c.isPrivate ||
-    c.organizerId === actor.id ||
-    can(actor, 'booking:viewDetails', {
-      organizationId: actor.organizationId,
-      locationId: ctx.room.locationId,
-      organizerId: c.organizerId,
-      status: 'CONFIRMED',
-      startsAt: c.startsAt,
-      endsAt: c.endsAt,
-    })
+  /*
+   * The rule decides, not a copy of it here. This used to short-circuit on
+   * `!c.isPrivate` and on the organizer before asking — necessary once,
+   * because the permission could not see privacy at all, and misleading now
+   * that it can.
+   *
+   * Attendees are not loaded for a conflict check, so somebody attending a
+   * private meeting sees "Busy" in the conflict panel. That is the safe way
+   * round: it tells them the room is taken without disclosing whose meeting
+   * it is to anyone who merely tried to book over it.
+   */
+  const maySee = can(actor, 'booking:viewDetails', {
+    organizationId: actor.organizationId,
+    locationId: ctx.room.locationId,
+    organizerId: c.organizerId,
+    status: 'CONFIRMED',
+    startsAt: c.startsAt,
+    endsAt: c.endsAt,
+    isPrivate: c.isPrivate,
+  })
 
   return {
     id: c.id,

@@ -333,8 +333,24 @@ export async function dayAvailability(
 
     const busy: BusySlot[] = roomBookings.map(b => {
       const isMine = b.organizerId === actor.id
-      const isAttendee = b.attendees.some(a => a.userId === actor.id)
-      const maySeeDetails = !b.isPrivate || isMine || isAttendee || administers
+
+      /*
+       * The shared rule, not a copy of it. This line used to spell the policy
+       * out itself — and it was the CORRECT version while the shared rule was
+       * the broken one, which is exactly why one of them has to go.
+       */
+      const maySeeDetails = can(actor, 'booking:viewDetails', {
+        organizationId: actor.organizationId,
+        organizerId: b.organizerId,
+        locationId: room.locationId,
+        status: b.status,
+        startsAt: b.startsAt,
+        endsAt: b.endsAt,
+        isPrivate: b.isPrivate,
+        attendeeUserIds: b.attendees
+          .map(a => a.userId)
+          .filter((v): v is string => v !== null),
+      })
 
       return {
         bookingId: b.id,
