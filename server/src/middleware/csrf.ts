@@ -26,13 +26,23 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
  *  - provider webhooks are machine-to-machine with their own authenticity
  *    checks, and a browser cannot be tricked into producing a valid one.
  */
-const EXEMPT = [
+const EXEMPT_EXACT = new Set([
   '/api/v1/auth/login',
   '/api/v1/auth/forgot-password',
   '/api/v1/auth/reset-password',
   '/api/v1/auth/accept-invite',
-  '/api/v1/webhooks/',
-]
+])
+
+/*
+ * Prefixes, and ONLY the ones that genuinely need to cover a family of paths.
+ *
+ * Every exemption used to be matched with startsWith, which quietly extends
+ * each one to anything sharing its opening characters: a later
+ * /api/v1/auth/login-with-sso would have inherited the exemption without
+ * anybody choosing that. Nothing in the app matched by accident, but the next
+ * route added is not covered by that reassurance. An exact path is now exact.
+ */
+const EXEMPT_PREFIXES = ['/api/v1/webhooks/']
 
 function sign(secret: string): string {
   return createHmac('sha256', config.SESSION_SECRET).update(secret).digest('base64url')
@@ -51,7 +61,7 @@ export function csrfProtection(req: Request, _res: Response, next: NextFunction)
   // latter is relative to the mount point, so absolute patterns never match and
   // every exemption silently fails.
   const fullPath = (req.originalUrl.split('?')[0] ?? req.path).replace(/\/+$/, '')
-  if (EXEMPT.some(p => fullPath === p.replace(/\/$/, '') || fullPath.startsWith(p))) {
+  if (EXEMPT_EXACT.has(fullPath) || EXEMPT_PREFIXES.some(p => fullPath.startsWith(p))) {
     return next()
   }
 

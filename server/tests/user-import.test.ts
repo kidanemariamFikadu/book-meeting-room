@@ -87,6 +87,20 @@ describe('the template', () => {
     expect(res.headers['content-type']).toContain('spreadsheetml')
     expect(res.headers['content-disposition']).toContain('.xlsx')
   })
+
+  /*
+   * The template was the one of the three import endpoints with no
+   * permission check. It is not a blank form — it is pre-filled with the
+   * organization's locations, and an employee has no use for it.
+   */
+  it('is closed to anyone but an owner', async () => {
+    const employee = await signIn(fx.employee.email)
+    const res = await employee.get('/api/v1/users/import/template')
+    expect(res.status).toBe(403)
+
+    const admin = await signIn(fx.admin.email)
+    expect((await admin.get('/api/v1/users/import/template')).status).toBe(403)
+  })
 })
 
 describe('preview', () => {

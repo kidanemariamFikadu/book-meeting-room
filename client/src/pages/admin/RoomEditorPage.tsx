@@ -508,7 +508,7 @@ function Closures({ roomId }: { roomId: string }) {
         why. Added and removed immediately — these do not wait for Save changes.
       </p>
 
-      {error && <ErrorNotice message={error} />}
+      {error && <ErrorNotice error={error} />}
 
       {isPending ? (
         <Skeleton rows={2} />

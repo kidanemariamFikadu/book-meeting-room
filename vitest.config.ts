@@ -40,9 +40,9 @@ export default defineConfig({
      * room; if you see "Worker exited unexpectedly", re-run before believing
      * the named failure.
      */
-    // Vitest 4 removed `poolOptions`; these are top-level now.
+    // Vitest 4 removed `poolOptions`; these are top-level now. Vitest 5 then
+    // dropped `minWorkers` — `maxWorkers: 1` alone gives a pool of one.
     pool: 'forks',
-    minWorkers: 1,
     maxWorkers: 1,
     include: [
       'server/tests/**/*.test.ts',

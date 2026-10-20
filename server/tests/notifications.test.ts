@@ -541,6 +541,18 @@ describe('admin email log', () => {
     expect((await employee.get('/api/v1/admin/emails')).status).toBe(403)
   })
 
+  /*
+   * The development mailbox captures EVERY message, including the invitation
+   * and password-reset links — those are sent through the mailer directly
+   * rather than queued, so they never appear in the log above, but they do
+   * appear here. It was gated on being signed in, which on a shared
+   * development box meant any employee could read the owner's reset link.
+   */
+  it('the development mailbox is closed to employees too', async () => {
+    expect((await employee.get('/api/v1/dev/emails')).status).toBe(403)
+    expect((await admin.get('/api/v1/dev/emails')).status).toBe(200)
+  })
+
   /** US-N6. An admin must be able to answer "did Bob get told?". */
   it('US-N6: shows the exact body that was sent', async () => {
     const id = await aBooking()

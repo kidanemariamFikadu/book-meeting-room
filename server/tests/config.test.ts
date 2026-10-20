@@ -59,3 +59,69 @@ describe('configuration guards', () => {
     expect(messagesFor({ APP_URL: 'rooms.example.com' })).not.toBe('')
   })
 })
+
+/*
+ * The guards that only apply in production.
+ *
+ * None of these were covered. They are the ones that matter most, because
+ * they are the ones nobody exercises until the day of the deployment — and
+ * each of them fails safe only if it actually fires.
+ */
+describe('production guards', () => {
+  /** A production environment that passes, so each test varies one thing. */
+  const PROD = {
+    ...BASE,
+    NODE_ENV: 'production',
+    MAIL_TRANSPORT: 'smtp',
+    SMTP_HOST: 'smtp.example.com',
+    SESSION_SECRET: 'z9Qv'.repeat(10),
+  }
+
+  it('accepts a complete production environment', () => {
+    const result = schema.safeParse(PROD)
+    expect(result.success, JSON.stringify(result.error?.issues)).toBe(true)
+  })
+
+  /*
+   * Rate limiting is the only thing standing between the login form and an
+   * offline password list, and between the bulk invite and a mail provider
+   * ban. It is disabled in the test suite, which is exactly why a production
+   * build must refuse to honour the same switch.
+   */
+  it('refuses to start in production with rate limiting disabled', () => {
+    expect(messagesFor({ ...PROD, RATE_LIMIT_DISABLED: 'true' })).toMatch(
+      /Rate limiting cannot be disabled/i,
+    )
+  })
+
+  it('refuses the console mailer, which would silently deliver nothing', () => {
+    expect(messagesFor({ ...PROD, MAIL_TRANSPORT: 'console' })).toMatch(/console mailer/i)
+  })
+
+  it('refuses plaintext HTTP, which would put session cookies on the wire', () => {
+    expect(messagesFor({ ...PROD, APP_URL: 'http://rooms.example.com' })).toMatch(/HTTPS/i)
+  })
+
+  /* A production build on loopback is how the e2e suite exercises the real
+     static-serving path, and is not a deployment. */
+  it('allows plaintext on loopback, which is not a deployment', () => {
+    expect(schema.safeParse({ ...PROD, APP_URL: 'http://localhost:3000' }).success).toBe(true)
+  })
+
+  it('refuses a placeholder session secret, however long', () => {
+    expect(messagesFor({ ...PROD, SESSION_SECRET: 'change-me-change-me-change-me-change-me' })).toMatch(
+      /placeholder/i,
+    )
+  })
+
+  it('does not apply any of these outside production', () => {
+    const result = schema.safeParse({
+      ...BASE,
+      NODE_ENV: 'development',
+      RATE_LIMIT_DISABLED: 'true',
+      MAIL_TRANSPORT: 'console',
+      APP_URL: 'http://localhost:5173',
+    })
+    expect(result.success).toBe(true)
+  })
+})

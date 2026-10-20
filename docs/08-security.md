@@ -211,3 +211,139 @@ Stated openly so nobody is surprised.
    duplicate reminder emails ([02](02-architecture.md#6-background-workers)).
 5. **No anti-automation on login beyond rate limiting.** No CAPTCHA. Acceptable for an internal
    system that is not exposed to the public internet; reconsider if it is.
+
+## 10. Security sweep, 2026-10-20
+
+A deliberate pass over the whole surface rather than the area last worked on, done
+after the private-meeting and bulk-invite work. Recorded in full — including what
+was examined and found sound, because next time the useful question is not "what
+was wrong" but "what has already been looked at, and on what reasoning".
+
+### 10.1 Fixed
+
+**The bulk invite had no meaningful rate limit.** It inherited only the general
+API ceiling of 300 requests a minute, and one request invites up to 500 people —
+so an owner session could emit a hundred and fifty thousand real invitation
+emails in a minute, by malice or by a retry loop. Either way the mail provider
+sees an organization sending spam, and a sending reputation takes weeks to
+rebuild. There is now an `importLimiter` at 6 requests a minute per user on all
+three import endpoints. Preview is included because parsing a two-megabyte
+spreadsheet is itself the expensive half of the request.
+
+**The template endpoint had no permission check.** `preview` and `commit` both
+check `user:invite`; `buildTemplate` did not, on the reasoning that a blank form
+discloses nothing. The form is not blank — it is pre-filled with the
+organization's location names, and an employee has no use for the invitation
+form at all. Three entry points to one capability should not give two answers
+about who may use it; the odd one out is how a gap of this kind is found later
+rather than now.
+
+**The development mailbox was open to any signed-in user.** `GET /dev/emails`
+returns every message the console mailer captured, for everybody — and
+invitations and password resets go through the mailer *directly* rather than
+being queued, so their one-time links are in that list and nowhere else. On a
+shared development or staging box, any employee could read the owner's reset
+link and take the account. Now `ADMIN`, matching the admin screen that is its
+only consumer. It remains refused outright in production, which is what confines
+the residual exposure — an admin reading an owner's link — to a box running the
+console mailer at all.
+
+**CSRF exemptions were matched as prefixes.** Every entry in the exempt list was
+tested with `startsWith`, which quietly extends each one to anything sharing its
+opening characters: a later `/api/v1/auth/login-with-sso` would have inherited
+the exemption without anybody choosing that. Nothing in the app matched by
+accident — but the next route added is not covered by that reassurance. The four
+auth paths are now exact matches; only the webhook entry is a prefix, which is
+what it is for.
+
+### 10.2 Examined and sound
+
+- **Password storage.** Argon2id at the OWASP floor (19 MiB, t=2, p=1), with a
+  dummy verification on the no-such-user path so login timing does not reveal
+  whether an address is registered.
+- **Reset and invitation tokens.** Stored as SHA-256 hashes, compared in
+  constant time, single-use, and consumed when a new one of the same purpose is
+  issued.
+- **Session cookies.** `httpOnly`, `sameSite=lax` (deliberately not `strict`, or
+  the cookie is dropped when a user arrives from an emailed invitation link),
+  `secure` and the `__Host-` name prefix whenever `APP_URL` is HTTPS, idle
+  timeout, rotated on login, stored in PostgreSQL rather than in memory.
+- **Headers.** A real CSP with `script-src 'self'` and no inline-script
+  allowance — which is why the pre-paint theme script is a served file and not
+  an inline one — plus `object-src 'none'`, `frame-ancestors 'none'`, and HSTS
+  in production.
+- **Organization scoping.** Every service lookup by id is scoped to the actor's
+  organization; the bare `update({ where: { id } })` calls each follow an
+  org-scoped read.
+- **SQL.** One raw query in the whole codebase (`OutboxWorker.claimBatch`), via
+  `Prisma.sql` with a constant interpolation.
+- **Email rendering.** Every value is escaped at the point of interpolation, so
+  a meeting title, a guest name, a rejection reason and a cancellation reason
+  cannot carry markup into somebody's inbox.
+- **Client-side injection.** No `dangerouslySetInnerHTML`, no `innerHTML`, no
+  `eval` anywhere in the client.
+- **Production configuration guards.** The server refuses to boot in production
+  with rate limiting disabled, with the console mailer, over plaintext HTTP
+  (except loopback, which is how the end-to-end suite exercises the real
+  static-serving path), or with a placeholder session secret. These were
+  previously untested; they are now covered, because a guard that only fires on
+  the day of the deployment is a guard nobody has seen work.
+- **Dropped security work.** No un-awaited audit writes or session operations —
+  a security event lost to a floating promise would be invisible by definition.
+
+### 10.3 Considered and dismissed, with the reasoning
+
+**Formula injection in the generated spreadsheet.** The template writes the
+organization's location names into cells, and a location named `=HYPERLINK(...)`
+is the classic CSV-injection payload. It does not apply here: the template is
+written as `.xlsx`, where a cell's type is explicit in the file, and a string
+value is emitted as a string cell that Excel never re-evaluates as a formula.
+ExcelJS only produces a formula for `{ formula: ... }`. The app has no CSV
+*export* anywhere — CSV is only ever read — so there is no untyped format for a
+payload to reach. If a CSV export is ever added, this becomes live again, and
+the fix is to prefix any cell beginning `=`, `+`, `-` or `@` with an apostrophe.
+
+**`uuid` advisory GHSA-w5hq-g745-h8pq, reached through exceljs.** Moderate, and
+not exploitable here: the missing bounds check applies to v3/v5/v6 when a `buf`
+argument is supplied, and exceljs calls `uuidv4()` with no arguments, in one
+place, for a conditional-formatting id. `npm audit fix --force` proposes
+exceljs@3.4.0 — a downgrade across two major versions, to get a patch for a code
+path nothing calls. Not taken. Revisit when exceljs updates its own dependency.
+
+**Decompression bombs in an uploaded spreadsheet.** An `.xlsx` is a zip, so the
+2 MB upload ceiling is a ceiling on the *compressed* size; ExcelJS loads the
+whole sheet into memory before the row cap is applied. Accepted: the endpoint is
+owner-only and now limited to six requests a minute, which bounds the damage to
+something a restart recovers from. If the import is ever opened to admins, this
+wants a decompressed-size guard rather than a compressed one.
+
+**Worker-trigger endpoints are not organization-scoped.** `POST
+/approvals/run-expiry`, `POST /series/roll-horizon` and `POST /emails/flush` are
+admin-gated but operate across all organizations. Correct under assumption A1
+(one organization per installation) and left alone deliberately: they are
+maintenance triggers for a global worker, and scoping them would mean scoping
+the worker. **Before any multi-tenant deployment, these three are the first
+thing to fix** — they are the only places where an admin's reach is not bounded
+by their organization.
+
+### 10.4 Standing constraint discovered during the sweep
+
+**Invitation and password-reset emails must never be routed through the outbox.**
+They are sent directly today, and that is load-bearing rather than incidental:
+`GET /admin/emails/:id` returns a queued message's rendered body to any admin,
+so queueing an invitation would hand every admin the owner's one-time
+invitation and reset links — a straightforward admin-to-owner escalation. There
+was an open suggestion to move invitations onto the outbox for retry behaviour.
+It must not be done without first restricting body access on that endpoint, or
+excluding auth templates from it.
+
+### 10.5 Also found, not security
+
+`npm run lint` has never run: `eslint` and `typescript-eslint` are installed and
+the script is advertised, but there is no `eslint.config.js` anywhere, and
+ESLint 9 requires one. So no lint rule has ever been enforced on this
+codebase — including `no-floating-promises`, which is the one that catches
+dropped security work of the kind checked by hand above. Two type errors had
+also accumulated behind it and are fixed here (a wrong prop name in the room
+editor, and `minWorkers`, which Vitest 5 removed). Setting up a lint config is
+its own piece of work, not part of this sweep.
