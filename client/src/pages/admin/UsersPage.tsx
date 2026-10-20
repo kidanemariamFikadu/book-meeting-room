@@ -9,7 +9,7 @@
  */
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Mail, Plus, UserCog } from 'lucide-react'
+import { Mail, Plus, Upload, UserCog } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -41,6 +41,7 @@ import {
   Skeleton,
   useToast,
 } from '../../components/ui/index.js'
+import { UserImportDialog } from './UserImportDialog.js'
 import s from './admin.module.css'
 
 const inviteSchema = z.object({
@@ -73,6 +74,7 @@ export function UsersPage() {
 
   const [inviting, setInviting] = useState(false)
   const [editing, setEditing] = useState<UserRow | null>(null)
+  const [importing, setImporting] = useState(false)
   const [confirmDeactivate, setConfirmDeactivate] = useState<UserRow | null>(null)
   const [deactivateBlocked, setDeactivateBlocked] = useState<string | null>(null)
 
@@ -88,9 +90,17 @@ export function UsersPage() {
         title="Users"
         description="Invite staff and decide who can manage rooms. Nobody is sent a password — each person sets their own."
         actions={
-          <Button variant="primary" onClick={() => setInviting(true)}>
-            <Plus size={15} aria-hidden /> Invite someone
-          </Button>
+          <>
+            {/* Bulk first in the DOM but secondary in weight: it is the one
+                you want when setting the organization up, and the one you
+                almost never want afterwards. */}
+            <Button onClick={() => setImporting(true)}>
+              <Upload size={15} aria-hidden /> Import from a spreadsheet
+            </Button>
+            <Button variant="primary" onClick={() => setInviting(true)}>
+              <Plus size={15} aria-hidden /> Invite someone
+            </Button>
+          </>
         }
       />
 
@@ -294,6 +304,8 @@ export function UsersPage() {
           }
         }}
       />
+
+      <UserImportDialog open={importing} onClose={() => setImporting(false)} />
     </>
   )
 }

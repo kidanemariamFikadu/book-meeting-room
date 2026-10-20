@@ -303,6 +303,54 @@ export const useRemoveClosure = () =>
   )
 
 // ---------------------------------------------------------------------------
+// Bulk user invitation (docs/05-api-spec.md section 6)
+// ---------------------------------------------------------------------------
+
+export interface ImportRow {
+  /** The row number IN THE FILE, so it can be found in Excel. */
+  row: number
+  email: string
+  fullName: string
+  role: Role
+  homeLocation: string | null
+  homeLocationId: string | null
+  /** Empty when the row can be invited as it stands. */
+  problems: string[]
+}
+
+export interface ImportPreview {
+  rows: ImportRow[]
+  valid: number
+  problems: number
+}
+
+export interface ImportResult {
+  invited: number
+  failed: Array<{ email: string; reason: string }>
+}
+
+/** Validates a spreadsheet without writing anything. */
+export function usePreviewImport() {
+  return useMutation({
+    mutationFn: (file: File) =>
+      api.postFile<Envelope<ImportPreview>>('/users/import/preview', file).then(r => r.data),
+  })
+}
+
+export function useCommitImport() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (people: Array<Pick<ImportRow, 'email' | 'fullName' | 'role' | 'homeLocationId'>>) =>
+      api
+        .post<Envelope<ImportResult>>('/users/import', { people })
+        .then(r => r.data),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['users'] })
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
 // Organization settings
 // ---------------------------------------------------------------------------
 

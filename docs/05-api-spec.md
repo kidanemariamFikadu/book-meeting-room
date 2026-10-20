@@ -148,6 +148,30 @@ hits the closure is told why, so it does not become a question for the office ad
 
 Booking into a closure returns `409 CLOSURE_CONFLICT` quoting the reason.
 
+### Bulk invitation
+
+`GET /api/v1/users/import/template` returns an **.xlsx** with the columns `Email`,
+`Full name`, `Role`, `Home location`, two example rows, a dropdown on Role, and a second
+sheet naming the organization's real locations. Owner only, never cached — the notes reflect
+the locations that exist right now.
+
+`POST /api/v1/users/import/preview` takes the filled file as a **raw body** (one file, no
+other fields, so no multipart parser is needed) with the name in `x-filename`. Accepts .xlsx
+and .csv. Returns every row with its **row number from the file** and a list of problems:
+malformed address, missing name, unknown role, unknown or inactive location, an address that
+already has an account, and duplicates within the file pointing at the row they clash with.
+**It writes nothing.**
+
+`POST /api/v1/users/import` takes the rows to invite and does it. Each person goes through
+the ordinary invite, so one path creates a user and one path sends an invitation.
+Deliberately **not** one transaction: thirty-nine good invitations should not be rolled back
+because the fortieth collided with an account created while the admin was reading the
+preview. Returns `{ invited, failed[] }`, each failure by address.
+
+At most 500 per file. Invitations are sent directly rather than queued, so they carry no
+retry and do not appear in the admin email log; the recovery for a missing one is **Resend**
+on the users page.
+
 ### `GET /metrics`
 **Not under `/api/v1`**, and not public — see [09 §5](09-configuration.md). A monitoring system
 authenticates with `Authorization: Bearer $METRICS_TOKEN`; a signed-in owner may also read it.

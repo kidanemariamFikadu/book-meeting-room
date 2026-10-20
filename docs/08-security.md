@@ -168,7 +168,16 @@ no location grants is organization-wide, which keeps the single-site case unchan
       passed as an argument, which would land in shell history, the process list and CI logs.
 - [ ] Rate limits verified live, not just in tests
 - [x] `npm audit --omit=dev` clean at high and critical
-      Verified: `npm audit --omit=dev` reports **0 vulnerabilities**. Reaching that needed nodemailer 6 → 10 (four high advisories) and an `overrides` pin of `deepmerge-ts`, which is reached through the Prisma CLI.
+      Verified: **0 high or critical**. Getting there needed nodemailer 6 → 10 (four high
+      advisories) and an `overrides` pin of `deepmerge-ts`, reached through the Prisma CLI.
+
+      **One accepted exception, 2 moderate:** `exceljs` depends on `uuid@8`, which carries
+      GHSA-w5hq-g745-h8pq — *"missing buffer bounds check in v3/v5/v6 when `buf` is provided"*.
+      exceljs calls `v4()` and never passes `buf`, so the vulnerable code path is not
+      reachable from here. An `overrides` pin to uuid 11 was attempted and npm did not apply it
+      to the nested copy; exceljs itself works fine against uuid 11, so the pin is worth
+      retrying when npm resolves it. Re-check this if exceljs ever starts generating v3/v5/v6
+      identifiers.
 - [ ] Database backups running, and a restore **actually rehearsed** on a scratch host
 - [ ] SPF, DKIM and DMARC configured and verified for the sending domain
 - [x] Error pages leak no stack traces in production

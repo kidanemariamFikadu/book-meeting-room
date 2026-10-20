@@ -134,7 +134,45 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   return payload as T
 }
 
+/**
+ * Uploads a file as a RAW body.
+ *
+ * Not multipart: one file with no other fields does not need it, and the
+ * server avoids a parser dependency by taking the bytes directly. The name
+ * travels in a header, since a raw body has nowhere else to put it.
+ */
+async function postFile<T>(path: string, file: File): Promise<T> {
+  const headers: Record<string, string> = {
+    'content-type': file.type || 'application/octet-stream',
+    'x-csrf-token': await getCsrfToken(),
+    'x-filename': file.name,
+  }
+
+  let res: Response
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      method: 'POST',
+      headers,
+      credentials: 'same-origin',
+      body: file,
+    })
+  } catch {
+    throw new ApiError(0, null, 'Could not reach the server. Nothing was uploaded.')
+  }
+
+  const payload = (await res.json().catch(() => null)) as unknown
+  if (!res.ok) {
+    if (res.status === 401) {
+      csrfToken = null
+      onUnauthorized()
+    }
+    throw new ApiError(res.status, payload as ApiErrorBody | null)
+  }
+  return payload as T
+}
+
 export const api = {
+  postFile,
   get: <T>(path: string, opts?: Omit<RequestOptions, 'method' | 'body'>) =>
     request<T>(path, { ...opts, method: 'GET' }),
   post: <T>(path: string, body?: unknown, opts?: Omit<RequestOptions, 'method' | 'body'>) =>

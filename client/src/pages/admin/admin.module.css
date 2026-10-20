@@ -546,3 +546,79 @@
   gap: var(--space-3);
   align-items: start;
 }
+
+/* ---- Bulk invitation ---- */
+
+.steps {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-4);
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+}
+
+.stepAction {
+  margin-top: var(--space-2);
+}
+
+.downloadLink {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-accent);
+  text-decoration: none;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+.downloadLink:hover {
+  background: var(--color-accent-subtle);
+}
+
+.fileInput {
+  font-size: var(--text-sm);
+}
+
+.previewWrap {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.previewSummary {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.okIcon {
+  color: var(--color-success);
+}
+.warnIcon {
+  color: var(--color-secondary-ink);
+}
+
+.tableCaption {
+  padding: var(--space-3);
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+  text-align: left;
+}
+
+/*
+ * The problem table lives inside a dialog, where the 46rem floor the admin
+ * tables use is wider than the available space — so the reason column was
+ * clipped mid-word with no sign that anything was missing. Here the text
+ * wraps instead.
+ */
+.problemTable {
+  min-width: 0;
+}
+.problemTable td:last-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

@@ -20,6 +20,7 @@ import { availabilityRouter, bookingsRouter } from './bookings.js'
 import { locationsRouter } from './locations.js'
 import { roomsRouter } from './rooms.js'
 import { settingsRouter } from './settings.js'
+import { userImportRouter } from './userImport.js'
 import { accountRouter, usersRouter } from './users.js'
 
 export const apiRouter: Router = Router()
@@ -53,6 +54,12 @@ apiRouter.get('/', (_req, res) => {
 })
 
 apiRouter.use('/auth', authRouter)
+/*
+ * BEFORE /users, because Express matches mounts in order and the users
+ * router has a GET /:id that would otherwise swallow /users/import/template
+ * and try to read 'import' as a user id.
+ */
+apiRouter.use('/users/import', userImportRouter)
 apiRouter.use('/users', usersRouter)
 apiRouter.use('/account', accountRouter)
 apiRouter.use('/locations', locationsRouter)
