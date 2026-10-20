@@ -87,3 +87,23 @@ export const displayLimiter = rateLimit({
   limit: 60,
   keyGenerator: (req: Request) => String(req.params.token ?? byIp(req)),
 })
+
+/**
+ * Bulk invitation, per user — deliberately much tighter than everything else.
+ *
+ * One commit sends a real email to as many as MAX_IMPORT_ROWS people, so at
+ * the general API ceiling of 300 requests a minute an owner session could
+ * emit a hundred and fifty thousand invitations in that minute. Whether that
+ * happens by malice or by a retry loop, the mail provider sees one thing: an
+ * organization sending spam, and a sending reputation that takes weeks to
+ * rebuild.
+ *
+ * Preview is held to the same limit, because parsing a two-megabyte
+ * spreadsheet is itself the expensive part of the request.
+ */
+export const importLimiter = rateLimit({
+  ...shared,
+  windowMs: 60 * 1000,
+  limit: 6,
+  keyGenerator: (req: Request) => req.user?.id ?? bySession(req),
+})

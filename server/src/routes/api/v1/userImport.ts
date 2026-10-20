@@ -12,6 +12,7 @@ import { z } from 'zod'
 
 import { actorOf, requireAuth } from '../../../middleware/auth.js'
 import { validate } from '../../../middleware/validate.js'
+import { importLimiter } from '../../../middleware/rateLimit.js'
 import { ValidationError } from '../../../domain/errors.js'
 import * as imports from '../../../services/UserImportService.js'
 
@@ -33,7 +34,7 @@ const SPREADSHEET_TYPES = [
   'application/octet-stream',
 ]
 
-userImportRouter.get('/template', async (req, res, next) => {
+userImportRouter.get('/template', importLimiter, async (req, res, next) => {
   try {
     const file = await imports.buildTemplate(actorOf(req))
 
@@ -53,6 +54,7 @@ userImportRouter.get('/template', async (req, res, next) => {
 
 userImportRouter.post(
   '/preview',
+  importLimiter,
   raw({ type: SPREADSHEET_TYPES, limit: MAX_UPLOAD_BYTES }),
   async (req, res, next) => {
     try {
@@ -94,7 +96,7 @@ const commitSchema = z
   })
   .strict()
 
-userImportRouter.post('/', validate(commitSchema), async (req, res, next) => {
+userImportRouter.post('/', importLimiter, validate(commitSchema), async (req, res, next) => {
   try {
     const { people } = req.body as z.infer<typeof commitSchema>
     res.json({ data: await imports.commit(actorOf(req), people, req.ip) })

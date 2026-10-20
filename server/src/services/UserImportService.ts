@@ -50,6 +50,20 @@ export interface ImportPreview {
 
 /** Generates the template people fill in. */
 export async function buildTemplate(actor: Actor): Promise<Buffer> {
+  /*
+   * The same gate as preview and commit.
+   *
+   * This was the one of the three that did not check, on the reasoning that a
+   * blank form discloses nothing. It is not blank: it is filled in with the
+   * organization's location names, and an employee has no reason to hold the
+   * invitation form at all. Three entry points to one capability should not
+   * have two answers about who may use it — the odd one out is how a gap of
+   * this kind gets found later rather than now.
+   */
+  if (!can(actor, 'user:invite', { organizationId: actor.organizationId })) {
+    throw new AuthorizationError('Only an owner can invite users')
+  }
+
   const locations = await prisma.location.findMany({
     where: { organizationId: actor.organizationId, isActive: true },
     select: { name: true },

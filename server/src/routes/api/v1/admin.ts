@@ -166,7 +166,21 @@ adminRouter.post('/emails/flush', async (_req, res, next) => {
  * notification system with no SMTP credentials at all (D2). Refused outside
  * development, since in production it would expose message bodies.
  */
-devRouter.get('/emails', requireAuth, (_req, res, next) => {
+/*
+ * ADMIN, not merely signed in.
+ *
+ * This returns every message the console mailer captured, for everybody —
+ * and invitations and password resets are sent through the mailer directly,
+ * so their one-time links are in that list. With only requireAuth, any
+ * employee on a shared development or staging box could read the owner's
+ * reset link and take the account. The screen that uses this is an admin
+ * screen already, so nothing is lost by saying so here.
+ *
+ * It remains refused outright in production (below), which is what keeps the
+ * residual exposure — an admin reading an owner's link — confined to a box
+ * where the console mailer is in use at all.
+ */
+devRouter.get('/emails', requireAuth, requireRole('ADMIN'), (_req, res, next) => {
   try {
     if (config.isProduction) throw new NotFoundError('That endpoint')
 

@@ -167,6 +167,28 @@ describe('authorization gate', () => {
     expect(res.body.error.code).toBe('CSRF_FAILED')
   })
 
+  /*
+   * The exemption list is matched exactly now, not as a prefix.
+   *
+   * CSRF runs before routing, so a path that merely BEGINS with an exempt
+   * path is still judged by this middleware — and under prefix matching it
+   * was waved through. No such route exists today; the test is here so that
+   * adding one cannot quietly create an unprotected endpoint.
+   */
+  it('does not extend an exemption to a path that merely starts with one', async () => {
+    const client = await signIn('admin@test.local')
+    const supertest = (await import('supertest')).default
+    const { app } = await import('./helpers.js')
+
+    const res = await supertest(app)
+      .post('/api/v1/auth/login-with-sso')
+      .set('cookie', client.cookie)
+      .send({ email: 'a@b.test' })
+
+    expect(res.status).toBe(403)
+    expect(res.body.error.code).toBe('CSRF_FAILED')
+  })
+
   it('rejects a forged CSRF token', async () => {
     const client = await signIn('admin@test.local')
     const res = await (await import('supertest'))
