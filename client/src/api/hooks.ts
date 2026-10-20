@@ -303,6 +303,91 @@ export const useRemoveClosure = () =>
   )
 
 // ---------------------------------------------------------------------------
+// Bulk user invitation (docs/05-api-spec.md section 6)
+// ---------------------------------------------------------------------------
+
+export interface ImportRow {
+  /** The row number IN THE FILE, so it can be found in Excel. */
+  row: number
+  email: string
+  fullName: string
+  role: Role
+  homeLocation: string | null
+  homeLocationId: string | null
+  /** Empty when the row can be invited as it stands. */
+  problems: string[]
+}
+
+export interface ImportPreview {
+  rows: ImportRow[]
+  valid: number
+  problems: number
+}
+
+export interface ImportResult {
+  invited: number
+  failed: Array<{ email: string; reason: string }>
+}
+
+/** Validates a spreadsheet without writing anything. */
+export function usePreviewImport() {
+  return useMutation({
+    mutationFn: (file: File) =>
+      api.postFile<Envelope<ImportPreview>>('/users/import/preview', file).then(r => r.data),
+  })
+}
+
+export function useCommitImport() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (people: Array<Pick<ImportRow, 'email' | 'fullName' | 'role' | 'homeLocationId'>>) =>
+      api
+        .post<Envelope<ImportResult>>('/users/import', { people })
+        .then(r => r.data),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['users'] })
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Organization settings
+// ---------------------------------------------------------------------------
+
+export interface NotificationSettings {
+  /** Whether attendees and guests are emailed, or only the organizer (D6). */
+  notifyAttendees: boolean
+  /** Whether people from outside the organization may be added at all. */
+  allowExternalAttendees: boolean
+}
+
+export function useNotificationSettings() {
+  return useQuery({
+    queryKey: ['settings', 'notifications'],
+    queryFn: () =>
+      api.get<Envelope<NotificationSettings>>('/settings/notifications').then(r => r.data),
+    staleTime: 60_000,
+  })
+}
+
+export function useUpdateNotificationSettings() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: Partial<NotificationSettings>) =>
+      api.patch<Envelope<NotificationSettings>>('/settings/notifications', body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['settings'] })
+      /*
+       * The day view carries these settings so the booking dialog can say
+       * what will happen. Leave it cached and the dialog goes on promising
+       * guests an email that will not be sent.
+       */
+      void qc.invalidateQueries({ queryKey: ['availability'] })
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
 // Features
 // ---------------------------------------------------------------------------
 
@@ -431,6 +516,10 @@ export interface RoomAvailability {
 }
 
 export interface DayAvailability {
+  /** Whether attendees and guests are emailed, or only the organizer (D6). */
+  notifyAttendees: boolean
+  /** Whether people from outside the organization may be added at all. */
+  allowExternalAttendees: boolean
   date: string
   timezone: string
   locationId: string

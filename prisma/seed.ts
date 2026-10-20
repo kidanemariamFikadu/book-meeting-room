@@ -41,9 +41,8 @@ async function main(): Promise<void> {
       defaultTimezone: 'Africa/Addis_Ababa',
       settings: {
         create: {
-          // D6: organizer-only email in v1. Flipping this enables the attendee
-          // templates, which are built and tested but gated.
-          notifyAttendees: false,
+          // D6 revised: people invited to a meeting are emailed.
+          notifyAttendees: true,
         },
       },
     },

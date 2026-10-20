@@ -773,8 +773,15 @@ describe('approval-required rooms', () => {
 // ---------------------------------------------------------------------------
 
 describe('notifications', () => {
-  /** D6: organizer only in v1; attendee templates exist but are gated. */
-  it('D6: emails the organizer only, with attendees gated off', async () => {
+  /**
+   * D6, REVISED: everyone invited is emailed by default.
+   *
+   * It originally shipped organizer-only on the reasoning that attendee mail
+   * could be switched on later. It now is, because the meeting can include a
+   * guest from outside who has no other way of hearing about it — a guest
+   * field that collects people and tells none of them is a trap.
+   */
+  it('D6: emails everyone invited, not only the organizer', async () => {
     const created = await book(employee, {
       roomId: fx.hqRoomId,
       title: 'With guests',
@@ -783,6 +790,42 @@ describe('notifications', () => {
       attendees: [{ userId: fx.otherEmployee.id }],
     })
     expect(created.status).toBe(201)
+
+    const mails = await prisma.emailOutbox.findMany({ where: { bookingId: created.body.data.id } })
+    // One each, never a shared BCC, so one bad address cannot block the rest
+    // (BR-N2).
+    expect(mails.map(m => m.toEmail).sort()).toEqual(['emp@test.local', 'emp2@test.local'].sort())
+  })
+
+  /** An external guest is a recipient like any other. */
+  it('emails a guest from outside the organization', async () => {
+    const created = await book(employee, {
+      roomId: fx.hqRoomId,
+      title: 'With an outside guest',
+      startsAt: at(`${DAY}T11:00`),
+      endsAt: at(`${DAY}T12:00`),
+      attendees: [{ email: 'sam@partner.example', displayName: 'Sam Tesfaye' }],
+    })
+    expect(created.status).toBe(201)
+
+    const mails = await prisma.emailOutbox.findMany({ where: { bookingId: created.body.data.id } })
+    expect(mails.map(m => m.toEmail)).toContain('sam@partner.example')
+  })
+
+  /** The organization can still choose otherwise. */
+  it('emails only the organizer when the organization turns attendee email off', async () => {
+    await prisma.orgSettings.update({
+      where: { organizationId: fx.orgId },
+      data: { notifyAttendees: false },
+    })
+
+    const created = await book(employee, {
+      roomId: fx.hqRoomId,
+      title: 'Quiet booking',
+      startsAt: at(`${DAY}T13:00`),
+      endsAt: at(`${DAY}T14:00`),
+      attendees: [{ userId: fx.otherEmployee.id }],
+    })
 
     const mails = await prisma.emailOutbox.findMany({ where: { bookingId: created.body.data.id } })
     expect(mails).toHaveLength(1)

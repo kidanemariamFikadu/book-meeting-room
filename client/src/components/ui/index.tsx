@@ -131,7 +131,7 @@ export function Field({ label, error, hint, required, children, className }: Fie
   )
 }
 
-function useFieldAria() {
+export function useFieldAria() {
   const ctx = useContext(FieldContext)
   if (!ctx) return {}
   const describedBy = [ctx.hasError ? ctx.errorId : null, ctx.hasHint ? ctx.hintId : null]

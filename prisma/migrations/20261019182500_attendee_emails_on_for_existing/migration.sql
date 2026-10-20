@@ -1,0 +1,12 @@
+-- Turns attendee email ON for organizations created before the default changed.
+--
+-- The previous migration altered the DEFAULT, which only affects rows inserted
+-- afterwards. Any organization already in the database kept notifyAttendees =
+-- false and would have gone on emailing nobody but the organizer — so the new
+-- guest field would collect people and silently tell none of them.
+--
+-- Safe here because D6's organizer-only setting was never actually shipped to
+-- anyone: there is no installation whose owner chose it deliberately. Were
+-- there one, this would be wrong, and the setting would have to be left alone
+-- and changed by hand.
+UPDATE "org_settings" SET "notifyAttendees" = true WHERE "notifyAttendees" = false;

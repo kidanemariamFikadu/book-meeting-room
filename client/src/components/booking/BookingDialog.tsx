@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { formatInZone, timeInZone } from '@roombook/shared'
 
 import { ApiError } from '../../api/client.js'
+import { useAuth } from '../../auth/AuthProvider.js'
 import {
   useCreateBooking,
   useCreateSeries,
@@ -32,6 +33,7 @@ import {
   Textarea,
   useToast,
 } from '../ui/index.js'
+import { GuestField, type Guest } from './GuestField.js'
 import {
   RecurrenceEditor,
   SeriesPreviewDialog,
@@ -48,6 +50,10 @@ export interface DraftBooking {
   end: Date
   timezone: string
   requiresApproval?: boolean
+  /** Whether anyone but the organizer is emailed (D6). */
+  notifyAttendees?: boolean
+  /** Whether people from outside the organization may be added at all. */
+  allowExternalAttendees?: boolean
 }
 
 interface Conflict {
@@ -87,6 +93,7 @@ export function BookingDialog({
   }>
 }) {
   const toast = useToast()
+  const { user } = useAuth()
   const create = useCreateBooking()
   const { data: directory } = useUsers()
 
@@ -94,7 +101,7 @@ export function BookingDialog({
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [isPrivate, setIsPrivate] = useState(false)
-  const [attendees, setAttendees] = useState<string[]>([])
+  const [attendees, setAttendees] = useState<Guest[]>([])
   const [showMore, setShowMore] = useState(false)
   const [start, setStart] = useState(draft.start)
   const [end, setEnd] = useState(draft.end)
@@ -132,6 +139,17 @@ export function BookingDialog({
       `${timeInZone(start, draft.timezone)} – ${timeInZone(end, draft.timezone)}`,
     [start, end, draft.timezone],
   )
+
+  /*
+   * The hint states what the guests will RECEIVE, because that is the part
+   * nobody can see. The previous field claimed "in this version only you
+   * receive the email" whatever the setting said, which stopped being true
+   * the moment attendee email was turned on.
+   */
+  const guestHint =
+    draft.notifyAttendees === false
+      ? 'Added to the meeting, but only you are emailed — an owner can change that in Settings.'
+      : 'Everyone added is emailed an invitation with a calendar attachment.'
 
   const startLocal = formatInZone(start, draft.timezone)
 
@@ -225,7 +243,17 @@ export function BookingDialog({
         isPrivate,
         startsAt: start.toISOString(),
         endsAt: end.toISOString(),
-        attendees: attendees.map(userId => ({ userId })),
+        /*
+         * `displayName` is OMITTED when there is no name, not sent as null.
+         * The schema accepts a string or nothing; null is neither, and
+         * sending it failed the entire booking with "Expected string,
+         * received null" — an error about a field the person never filled in.
+         */
+        attendees: attendees.map(g =>
+          g.userId
+            ? { userId: g.userId }
+            : { email: g.email, ...(g.displayName ? { displayName: g.displayName } : {}) },
+        ),
       })
       toast.show(
         result.data.status === 'PENDING_APPROVAL'
@@ -446,25 +474,14 @@ export function BookingDialog({
             />
           </Field>
 
-          <Field
-            label="Attendees"
-            hint="Hold Ctrl or Cmd to pick several. In this version only you receive the email."
-          >
-            <select
-              multiple
-              size={5}
-              className={s.multi}
+          <Field label="Guests" hint={guestHint}>
+            <GuestField
               value={attendees}
-              onChange={e =>
-                setAttendees(Array.from(e.target.selectedOptions, o => o.value))
-              }
-            >
-              {(directory ?? []).map(u => (
-                <option key={u.id} value={u.id}>
-                  {u.fullName}
-                </option>
-              ))}
-            </select>
+              onChange={setAttendees}
+              directory={directory ?? []}
+              allowExternal={draft.allowExternalAttendees ?? true}
+              organizerEmail={user?.email ?? ''}
+            />
           </Field>
 
           <Checkbox
