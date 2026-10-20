@@ -40,7 +40,10 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "bootstrap-owner": "tsx scripts/bootstrap-owner.ts",
-    "load-test": "tsx scripts/load-test.ts"
+    "load-test": "tsx scripts/load-test.ts",
+    "start:prod": "node --env-file=.env.production server/dist/index.js",
+    "db:deploy:prod": "node --env-file=.env.production node_modules/prisma/build/index.js migrate deploy",
+    "bootstrap-owner:prod": "node --env-file=.env.production node_modules/tsx/dist/cli.mjs scripts/bootstrap-owner.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -406,3 +406,62 @@ process to aggregate across.
     calendar first; verify a booking appears, a move updates it in place rather than
     duplicating, and a cancellation removes it. Then a handful of volunteers. Then everyone.
     It can be switched off at any point without anyone losing the ability to book a room.
+
+## 7. Rehearsing the deployment locally
+
+Run the production configuration on your own machine before running it on a
+server. It takes a few minutes and it exercises the parts that only exist in
+production mode — the boot guards, the static file serving, the real SMTP
+transport, and `migrate deploy` against an empty database.
+
+It does **not** touch your development database. The rehearsal gets its own.
+
+```bash
+# 1. A throwaway database, separate from the dev one.
+docker exec roombook-postgres psql -U roombook -d postgres \
+  -c "DROP DATABASE IF EXISTS roombook_prod;" \
+  -c "CREATE DATABASE roombook_prod OWNER roombook;"
+
+# 2. .env.production — gitignored, so the secret stays local.
+#    See the template committed as part of this section's work; the essentials
+#    are NODE_ENV=production, a real random SESSION_SECRET, MAIL_TRANSPORT=smtp
+#    pointed at Mailpit, DATABASE_URL on roombook_prod, and PORT=3200 so it
+#    does not collide with the dev server (3000) or the e2e suite (3100).
+
+# 3. Build, then create the schema from nothing.
+npm run build
+npm run db:deploy:prod
+
+# 4. The first owner. Interactive, by design.
+npm run bootstrap-owner:prod
+
+# 5. Serve it.
+npm run start:prod        # http://localhost:3200
+```
+
+Mail goes to Mailpit at <http://localhost:8025>, which is where you read the
+invitations the app sends.
+
+### What the rehearsal is actually for
+
+Prove the guards fire. Each of these must refuse to boot, and it is worth
+watching them do it once rather than trusting that they would:
+
+```bash
+RATE_LIMIT_DISABLED=true  node --env-file=.env.production server/dist/index.js
+MAIL_TRANSPORT=console    node --env-file=.env.production server/dist/index.js
+APP_URL=http://rooms.example.com node --env-file=.env.production server/dist/index.js
+SESSION_SECRET=change-me-to-32-random-bytes-base64 node --env-file=.env.production server/dist/index.js
+```
+
+Then confirm what production adds: `curl -sI http://localhost:3200/` should
+show `Strict-Transport-Security` (absent in development), and a `style-src`
+with no `'unsafe-inline'` (present in development, for Vite).
+
+### Where it differs from a real deployment
+
+The rehearsal runs on `http://localhost`, which the `APP_URL` guard permits
+precisely so this is possible. A real deployment is HTTPS, and that is the one
+thing this procedure cannot prove for you — along with the backup rehearsal and
+the SPF/DKIM/DMARC records, which need the real domain
+([08](08-security.md#8-pre-launch-security-checklist)).

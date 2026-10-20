@@ -34,9 +34,32 @@ export function createApp(): Express {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          // Vite injects inline styles in development; production uses the
-          // built stylesheet, so the allowance is scoped to dev only.
+          // Vite injects inline <style> elements in development; production
+          // uses the built stylesheet, so that allowance is scoped to dev.
           styleSrc: config.isDevelopment ? ["'self'", "'unsafe-inline'"] : ["'self'"],
+          /*
+           * There is deliberately NO `style-src-attr` allowance here.
+           *
+           * It looks as though there would need to be. The calendar positions
+           * every booking with `style={{ left, width }}` as a percentage of
+           * the day — that is the whole grid layout, and it cannot come from
+           * a stylesheet, because the values are computed per render. Helmet
+           * does not set `style-src-attr`, so it falls back to `style-src`,
+           * which in production is `'self'` with no inline allowance.
+           *
+           * It works anyway, and the reason is worth writing down because it
+           * is easy to "fix" this twice. CSP governs style attributes that
+           * the HTML PARSER encounters in markup. React does not produce
+           * those: it assigns `element.style.left` through the CSSOM, and CSP
+           * does not intercept programmatic style writes. The style attribute
+           * visible in devtools is the serialized result of those writes, not
+           * parsed markup.
+           *
+           * Verified against the production build in a real browser — see
+           * e2e/csp.spec.ts, which asserts the grid is positioned AND that
+           * the browser reported no violations. Adding `'unsafe-inline'` here
+           * would weaken the policy and change nothing.
+           */
           scriptSrc: ["'self'"],
           imgSrc: ["'self'", 'data:', 'blob:'],
           connectSrc: ["'self'"],
