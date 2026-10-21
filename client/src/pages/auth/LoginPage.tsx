@@ -16,6 +16,7 @@ import { loginSchema } from '@roombook/shared'
 import { ApiError, api, setCsrfToken } from '../../api/client.js'
 import { useAuth } from '../../auth/AuthProvider.js'
 import { Button, Card, ErrorNotice, Field, Input } from '../../components/ui/index.js'
+import { APP_NAME } from '../../hooks/useDocumentTitle.js'
 import s from './auth.module.css'
 
 type LoginValues = z.infer<typeof loginSchema>
@@ -69,7 +70,7 @@ export function LoginPage() {
     <Card>
       <div className={s.brand}>
         <Building2 size={20} aria-hidden />
-        <span>RoomBook</span>
+        <span>{APP_NAME}</span>
       </div>
       <h1 className={s.title}>Sign in</h1>
       <p className={s.lede}>Book a meeting room at your organization.</p>
