@@ -40,6 +40,7 @@ import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 
 import { useAuth, usePermissions } from '../../auth/AuthProvider.js'
+import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
 import { useLocationScope } from '../../hooks/useLocationScope.js'
 import { useTheme, type ThemeChoice as ThemeChoiceValue } from '../../hooks/useTheme.js'
 import { Button, FullPageSpinner } from '../ui/index.js'
@@ -51,6 +52,9 @@ export function AppShell() {
   const [navOpen, setNavOpen] = useState(false)
   const navigate = useNavigate()
   const { pathname } = useLocation()
+
+  // "<Organization> - Book Meeting", from the session rather than the bundle.
+  useDocumentTitle(user?.organization.name)
 
   /*
    * The drawer closes on navigation. On a phone it covers the page, so
