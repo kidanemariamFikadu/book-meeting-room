@@ -4,7 +4,7 @@
  * Case IDs refer to docs/10-testing.md.
  */
 
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { zonedTimeToUtc } from '@book-meeting-room/shared'
 
@@ -395,7 +395,7 @@ describe('move and cancel notifications', () => {
   })
 
   it('escapes html in a meeting title too', async () => {
-    const id = await aBooking('<img src=x onerror=alert(1)>')
+    await aBooking('<img src=x onerror=alert(1)>')
     await processOutbox()
     const sent = mailer.sent[0]!
     expect(sent.html).not.toContain('<img src=x')

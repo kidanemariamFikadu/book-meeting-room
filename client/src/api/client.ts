@@ -105,7 +105,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   let res: Response
   try {
     res = await send()
-  } catch (cause) {
+  } catch {
     throw new ApiError(0, null, 'Could not reach the server. Your changes were not saved.')
   }
 
