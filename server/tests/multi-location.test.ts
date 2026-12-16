@@ -7,7 +7,7 @@
 
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
-import { timeInZone, zonedTimeToUtc } from '@roombook/shared'
+import { timeInZone, zonedTimeToUtc } from '@book-meeting-room/shared'
 
 import { prisma } from '../src/db.js'
 import { holidaysFor, supportsCountry } from '../src/domain/holidays.js'

@@ -20,7 +20,7 @@ import {
   timeInZone,
   zonedTimeToUtc,
   type Interval,
-} from '@roombook/shared'
+} from '@book-meeting-room/shared'
 
 /** The three levels a limit can come from, most specific first. */
 export interface EffectiveLimits {

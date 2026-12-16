@@ -10,7 +10,7 @@
  */
 
 import { Prisma } from '@prisma/client'
-import { can, type Actor } from '@roombook/shared'
+import { can, type Actor } from '@book-meeting-room/shared'
 
 import { config } from '../config.js'
 import { prisma } from '../db.js'

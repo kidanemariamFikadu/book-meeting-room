@@ -48,7 +48,7 @@ async function oldBooking(months: number, title: string): Promise<string> {
       startsAt,
       endsAt,
       status: 'CONFIRMED',
-      icsUid: `${title}-${Date.now()}@roombook`,
+      icsUid: `${title}-${Date.now()}@book-meeting-room`,
     },
   })
   return booking.id
@@ -127,7 +127,7 @@ describe('retention', () => {
         startsAt: new Date('2026-12-01T09:00:00Z'),
         endsAt: new Date('2026-12-01T10:00:00Z'),
         status: 'CONFIRMED',
-        icsUid: 'future@roombook',
+        icsUid: 'future@book-meeting-room',
         createdAt: monthsBefore(30),
       },
     })
@@ -246,7 +246,7 @@ describe('orphaned series', () => {
         startsAt: monthsBefore(2),
         endsAt: new Date(monthsBefore(2).getTime() + 3_600_000),
         status: 'CONFIRMED',
-        icsUid: 'kept-occurrence@roombook',
+        icsUid: 'kept-occurrence@book-meeting-room',
       },
     })
 

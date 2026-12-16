@@ -1,5 +1,5 @@
 /**
- * @roombook/shared — the contract between the server and the client.
+ * @book-meeting-room/shared — the contract between the server and the client.
  *
  * Imported by both sides so that schemas, response types and the permission
  * matrix have exactly one definition and cannot drift apart.

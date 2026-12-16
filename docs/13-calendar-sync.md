@@ -17,7 +17,7 @@
 > Calendar and Microsoft 365**, not only `.ics` attachments. This was reversed on 2026-10-18;
 > the text below is preserved unchanged as the specification.
 
-This moves RoomBook from "a system that emails you about meetings" to "a system your calendar
+This moves Book Meeting Room from "a system that emails you about meetings" to "a system your calendar
 knows about". It is also the largest single source of operational complexity in the product,
 so the boundaries are drawn explicitly.
 
@@ -27,15 +27,15 @@ so the boundaries are drawn explicitly.
 
 | Direction | Behaviour |
 |-----------|-----------|
-| **RoomBook → calendar** | Booking a room creates a real event in the organizer's Google or Outlook calendar. Moving it moves the event. Cancelling it deletes the event. Attendees are invited **by the provider**, so they get a native invitation with working Accept / Decline buttons |
-| **Calendar → RoomBook** | RSVPs flow back and appear on the booking. If the organizer edits the event in their calendar — time, title, attendees — RoomBook picks it up and applies it, **provided the room is still free** |
-| **Room availability** | Optionally, each RoomBook room is mapped to a provider room resource (a Google resource calendar or a Microsoft room mailbox), so the room shows as busy to anyone scheduling from Outlook or Google directly |
+| **Book Meeting Room → calendar** | Booking a room creates a real event in the organizer's Google or Outlook calendar. Moving it moves the event. Cancelling it deletes the event. Attendees are invited **by the provider**, so they get a native invitation with working Accept / Decline buttons |
+| **Calendar → Book Meeting Room** | RSVPs flow back and appear on the booking. If the organizer edits the event in their calendar — time, title, attendees — Book Meeting Room picks it up and applies it, **provided the room is still free** |
+| **Room availability** | Optionally, each Book Meeting Room room is mapped to a provider room resource (a Google resource calendar or a Microsoft room mailbox), so the room shows as busy to anyone scheduling from Outlook or Google directly |
 
 ### The one line that governs everything
 
-> **RoomBook is the authority on room availability. The provider is the authority on people.**
+> **Book Meeting Room is the authority on room availability. The provider is the authority on people.**
 
-The provider decides who is attending and whether they accepted. RoomBook decides whether a
+The provider decides who is attending and whether they accepted. Book Meeting Room decides whether a
 room is free, and no provider-side edit can override that. Every ambiguous case in section 7
 resolves from this sentence.
 
@@ -48,18 +48,18 @@ A deliberate choice, because there are three plausible designs:
 | Model | How | Verdict |
 |-------|-----|---------|
 | Service account writes to every user's calendar | One app identity with domain-wide delegation | **Rejected.** Enormous blast radius — read/write to every calendar in the company. Hard to get approved, and rightly so |
-| Each attendee connects, RoomBook writes to each calendar separately | N API calls per booking | **Rejected.** Breaks for anyone not connected, breaks entirely for external guests, and produces duplicate events when two attendees are both connected |
-| **RoomBook acts as the organizer's agent** | Delegated OAuth from the organizer. RoomBook creates **one** event in the organizer's calendar with the attendee list. The provider sends the invitations and collects the RSVPs | **Chosen** |
+| Each attendee connects, Book Meeting Room writes to each calendar separately | N API calls per booking | **Rejected.** Breaks for anyone not connected, breaks entirely for external guests, and produces duplicate events when two attendees are both connected |
+| **Book Meeting Room acts as the organizer's agent** | Delegated OAuth from the organizer. Book Meeting Room creates **one** event in the organizer's calendar with the attendee list. The provider sends the invitations and collects the RSVPs | **Chosen** |
 
 The third model is both the simplest and the most secure. One event exists, owned by the real
-organizer. External guests work without being RoomBook users at all, because Google and
-Microsoft handle inviting them. RoomBook only needs permission from the person who booked.
+organizer. External guests work without being Book Meeting Room users at all, because Google and
+Microsoft handle inviting them. Book Meeting Room only needs permission from the person who booked.
 
 ### Room resources (optional, per room)
 
-Separately, an admin can map a RoomBook room to a provider room resource. When set, RoomBook
+Separately, an admin can map a Book Meeting Room room to a provider room resource. When set, Book Meeting Room
 adds that resource as an attendee on the event, so the room appears busy in native scheduling
-tools. This is what stops a colleague booking the room from Outlook and bypassing RoomBook
+tools. This is what stops a colleague booking the room from Outlook and bypassing Book Meeting Room
 entirely — worth doing, and configured per room rather than all-or-nothing.
 
 ---
@@ -70,12 +70,12 @@ Connection is **per user and voluntary**. The system must work for everyone rega
 
 | Organizer state | Attendee state | What happens |
 |-----------------|----------------|--------------|
-| Connected | Anyone, internal or external | A native provider event is created. The provider sends invitations. **RoomBook sends no `.ics` to anyone** — that would duplicate the invitation |
-| Not connected | Anyone | Current behaviour: RoomBook emails a `.ics` invitation to the organizer and each attendee ([06](06-email-notifications.md)) |
-| Connected, but the token has expired or been revoked | — | RoomBook falls back to `.ics` for that booking, flags the connection as broken, and prompts the user to reconnect. **A failed integration never blocks a booking** |
+| Connected | Anyone, internal or external | A native provider event is created. The provider sends invitations. **Book Meeting Room sends no `.ics` to anyone** — that would duplicate the invitation |
+| Not connected | Anyone | Current behaviour: Book Meeting Room emails a `.ics` invitation to the organizer and each attendee ([06](06-email-notifications.md)) |
+| Connected, but the token has expired or been revoked | — | Book Meeting Room falls back to `.ics` for that booking, flags the connection as broken, and prompts the user to reconnect. **A failed integration never blocks a booking** |
 
 **Preventing the double invitation is the most important rule in this document.** A user who
-receives both a RoomBook `.ics` and a native Google invitation for the same meeting ends up
+receives both a Book Meeting Room `.ics` and a native Google invitation for the same meeting ends up
 with two entries in their calendar and loses confidence in the whole system. The decision is
 made once, per booking, at creation: `useNativeInvites = organizer.calendarConnection?.isHealthy`.
 
@@ -111,7 +111,7 @@ made once, per booking, at creation: `useNativeInvites = organizer.calendarConne
 | `provider_event_id` | The event in Google or Microsoft |
 | `provider_instance_id` | For a single occurrence of a recurring series ([12 §8](12-recurrence.md#8-interaction-with-two-way-calendar-sync)) |
 | `provider_etag` | For optimistic concurrency on writes |
-| `last_pushed_hash` | Hash of what RoomBook last wrote — **this is the loop-prevention mechanism** |
+| `last_pushed_hash` | Hash of what Book Meeting Room last wrote — **this is the loop-prevention mechanism** |
 | `sync_state` | `SYNCED` \| `PENDING` \| `FAILED` \| `DETACHED` |
 
 ### `rooms` addition
@@ -126,7 +126,7 @@ made once, per booking, at creation: `useNativeInvites = organizer.calendarConne
 
 ## 5. Sync mechanics
 
-### Outbound (RoomBook → provider)
+### Outbound (Book Meeting Room → provider)
 
 Reuses the outbox pattern, because the properties wanted are identical: transactional
 enqueueing, retry, and durability across restarts.
@@ -139,9 +139,9 @@ enqueueing, retry, and durability across restarts.
    as a fallback** so the meeting still reaches people.
 
 `sendUpdates` is set to `all` so the provider notifies attendees of changes — this is what
-replaces RoomBook's own email for connected organizers.
+replaces Book Meeting Room's own email for connected organizers.
 
-### Inbound (provider → RoomBook)
+### Inbound (provider → Book Meeting Room)
 
 **Push first, polling as a backstop.** Neither alone is reliable.
 
@@ -151,7 +151,7 @@ replaces RoomBook's own email for connected organizers.
 | Microsoft | Graph subscription → `POST /api/v1/webhooks/microsoft` | ~3 days (calendars) | Same worker |
 
 A webhook is only a **hint that something changed** — neither provider sends the actual
-change reliably. On receipt RoomBook performs an **incremental sync** using the stored
+change reliably. On receipt Book Meeting Room performs an **incremental sync** using the stored
 `syncToken` / `deltaLink`, which returns exactly what changed since last time.
 
 A reconciliation sweep runs every 6 hours over all `ACTIVE` connections regardless of
@@ -160,16 +160,16 @@ calendar is worse than a slow one. A full resync runs when a sync token is rejec
 
 ### Loop prevention
 
-RoomBook writes an event → the provider fires a webhook → RoomBook must not treat its own
+Book Meeting Room writes an event → the provider fires a webhook → Book Meeting Room must not treat its own
 write as a user edit and write again, forever.
 
 Three defences, because one is not enough:
 
 1. **`last_pushed_hash`.** Before processing an inbound change, hash the incoming event's
-   salient fields. If it matches what RoomBook last wrote, ignore it.
+   salient fields. If it matches what Book Meeting Room last wrote, ignore it.
 2. **Extended properties.** Every event carries a private property
-   `roombook_booking_id` and `roombook_revision`. An inbound event whose revision matches the
-   current one is RoomBook's own echo.
+   `book_meeting_room_booking_id` and `book_meeting_room_revision`. An inbound event whose revision matches the
+   current one is Book Meeting Room's own echo.
 3. **A short write-suppression window.** Inbound changes within 10 seconds of an outbound
    write to the same event are discarded.
 
@@ -187,7 +187,7 @@ Three defences, because one is not enough:
 | Microsoft | `offline_access` | Refresh tokens |
 | Microsoft | `User.Read` | Identify the linked account |
 
-RoomBook never requests read access to the user's full calendar history, contacts, or mail.
+Book Meeting Room never requests read access to the user's full calendar history, contacts, or mail.
 It is worth being able to say this plainly to staff and to IT.
 
 > **A note on free/busy lookup.** Showing a colleague's existing busy times while scheduling
@@ -227,15 +227,15 @@ The hardest part of any two-way sync. Each case is decided by the rule in sectio
 
 | Case | Resolution |
 |------|-----------|
-| User changes the **time** in Google, new slot is **free** | Accepted. RoomBook updates the booking, writes an audit row attributed to the user with source `CALENDAR_SYNC`, and notifies attendees |
-| User changes the **time** in Google, new slot **clashes** | **Rejected.** RoomBook reverts the provider event to the booked time and emails the user: *"Your change could not be applied — Boardroom is booked at 14:00 by Sara Mengistu. The meeting remains at 09:00."* The room is RoomBook's to decide |
+| User changes the **time** in Google, new slot is **free** | Accepted. Book Meeting Room updates the booking, writes an audit row attributed to the user with source `CALENDAR_SYNC`, and notifies attendees |
+| User changes the **time** in Google, new slot **clashes** | **Rejected.** Book Meeting Room reverts the provider event to the booked time and emails the user: *"Your change could not be applied — Boardroom is booked at 14:00 by Sara Mengistu. The meeting remains at 09:00."* The room is Book Meeting Room's to decide |
 | User changes the **time** to outside the room's bookable hours | Rejected the same way, naming the rule |
-| User changes **title or description** | Accepted and copied into RoomBook. Harmless |
+| User changes **title or description** | Accepted and copied into Book Meeting Room. Harmless |
 | User **adds or removes attendees** | Accepted. The provider already notified them |
 | User **deletes the event** in their calendar | Treated as a cancellation. The booking is cancelled, the room is freed, attendees are notified. This is almost always what the user meant |
-| User **moves the event to a different calendar** | The link is marked `DETACHED`; RoomBook keeps the booking and falls back to `.ics`, and tells the user |
-| **Admin moves the booking in RoomBook** | Always wins. The provider event is updated. This is the whole point of admin authority |
-| Simultaneous edits on both sides | RoomBook wins; the provider write uses the stored `etag`, and a 412 triggers a re-read and a forced overwrite |
+| User **moves the event to a different calendar** | The link is marked `DETACHED`; Book Meeting Room keeps the booking and falls back to `.ics`, and tells the user |
+| **Admin moves the booking in Book Meeting Room** | Always wins. The provider event is updated. This is the whole point of admin authority |
+| Simultaneous edits on both sides | Book Meeting Room wins; the provider write uses the stored `etag`, and a 412 triggers a re-read and a forced overwrite |
 | Provider is down | Booking still succeeds. The sync job retries; after 5 failures, `.ics` fallback |
 | User **revokes access** | Connection → `REVOKED`. Existing events are left in place, future bookings use `.ics`, and the user is told once |
 
@@ -256,7 +256,7 @@ the system by some margin.
 | Scope | Minimum necessary (section 6). No mail, no contacts, no calendar-wide read |
 | Webhook authenticity | Google: validate the channel token and resource ID. Microsoft: validate `clientState` and the validation handshake. **Both: never trust the payload — always re-read via the API** |
 | Webhook endpoint | Unauthenticated by necessity, so rate-limited, size-capped, and responding 200 immediately while queueing the work |
-| Revocation | Disconnecting in RoomBook revokes the token at the provider, not just locally |
+| Revocation | Disconnecting in Book Meeting Room revokes the token at the provider, not just locally |
 | Offboarding | Deactivating a user revokes their calendar connection immediately |
 | Key rotation | `CALENDAR_TOKEN_KEY` supports two keys so tokens can be re-encrypted without forcing everyone to reconnect |
 | Data residency | Meeting titles now travel to Google or Microsoft. For most organizations they are already there — but it must be stated explicitly in the privacy notice ([08 §7](08-security.md#7-data-protection)) |
@@ -316,11 +316,11 @@ broken sync is the worst outcome.
 | T-140 | Connected organizer creates a booking | A native event is created; **no `.ics` is emailed to anyone** |
 | T-141 | Unconnected organizer creates a booking | `.ics` emailed as before; no provider call |
 | T-142 | Organizer connected, booking created, then organizer disconnects | Existing event remains; the next booking uses `.ics` |
-| T-143 | RoomBook writes an event and the webhook echoes it back | No second write — loop prevention holds (all three defences tested independently) |
+| T-143 | Book Meeting Room writes an event and the webhook echoes it back | No second write — loop prevention holds (all three defences tested independently) |
 | T-144 | User moves the event in Google to a free slot | Booking updated, audit row has source `CALENDAR_SYNC` |
 | T-145 | User moves the event in Google to an occupied slot | Provider event reverted, user emailed, booking unchanged, **room not double-booked** |
 | T-146 | User deletes the event in Google | Booking cancelled, room freed, attendees notified |
-| T-147 | Admin moves the booking in RoomBook | Provider event updated within 10 s |
+| T-147 | Admin moves the booking in Book Meeting Room | Provider event updated within 10 s |
 | T-148 | Provider returns 500 five times | Booking stands, `sync_state = FAILED`, `.ics` fallback sent |
 | T-149 | Provider returns 429 | Backoff honoured; no job lost |
 | T-150 | Refresh token revoked at the provider | Connection → `NEEDS_REAUTH`, banner shown, `.ics` resumes |
@@ -340,7 +340,7 @@ broken sync is the worst outcome.
 **What you gain:** meetings appear in people's real calendars with no extra step, external
 guests get native invitations with working RSVP buttons, and — with room resources mapped —
 the room is visibly busy to anyone scheduling from Outlook, which closes the loophole of people
-bypassing RoomBook entirely.
+bypassing Book Meeting Room entirely.
 
 **What it costs:**
 

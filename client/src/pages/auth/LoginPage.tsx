@@ -11,7 +11,7 @@ import { useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import type { z } from 'zod'
 
-import { loginSchema } from '@roombook/shared'
+import { loginSchema } from '@book-meeting-room/shared'
 
 import { ApiError, api, setCsrfToken } from '../../api/client.js'
 import { useAuth } from '../../auth/AuthProvider.js'

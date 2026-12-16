@@ -6,7 +6,7 @@ import { ArrowLeft, Clock, MapPin, Repeat, Search, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
-import { dateInZone, formatForDisplay, timeInZone } from '@roombook/shared'
+import { dateInZone, formatForDisplay, timeInZone } from '@book-meeting-room/shared'
 
 import {
   useBooking,

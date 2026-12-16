@@ -139,7 +139,7 @@ both the approval queue and the expiry worker.
 
 ## 7. Notifications
 
-Note that D6 limits RoomBook email to organizers — **approval email is the deliberate
+Note that D6 limits Book Meeting Room email to organizers — **approval email is the deliberate
 exception**, because an approver who is not told has nothing to act on.
 
 | Event | Template | To |

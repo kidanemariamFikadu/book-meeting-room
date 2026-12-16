@@ -11,7 +11,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, type ReactN
 import { useQueryClient } from '@tanstack/react-query'
 import { Navigate, useLocation } from 'react-router-dom'
 
-import { can, isAtLeast, type Action, type Actor, type Role } from '@roombook/shared'
+import { can, isAtLeast, type Action, type Actor, type Role } from '@book-meeting-room/shared'
 
 import { api, setCsrfToken, setUnauthorizedHandler } from '../api/client.js'
 import { keys, useMe, type MeUser } from '../api/hooks.js'

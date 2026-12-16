@@ -202,7 +202,7 @@ Two principles govern the interactions between them:
 > to it unchanged. Recurrence adds rules about *which rows exist*; it changes nothing about how
 > an individual booking behaves.
 
-> **RoomBook is the authority on room availability; the provider is the authority on people.**
+> **Book Meeting Room is the authority on room availability; the provider is the authority on people.**
 > No calendar-side edit can create an overlapping booking. A user can lose a change they made
 > in Google, but they can never cause a double-booked room — and they are always told why.
 

@@ -7,7 +7,7 @@
  * Specification: docs/02-architecture.md section 6, docs/05-api-spec.md section 1.
  */
 
-import type { ApiErrorBody, ErrorCode } from '@roombook/shared'
+import type { ApiErrorBody, ErrorCode } from '@book-meeting-room/shared'
 
 const BASE = '/api/v1'
 

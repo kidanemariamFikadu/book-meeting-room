@@ -44,26 +44,26 @@ interface — no other file changes.
 
 ---
 
-## 1b. When RoomBook does *not* send email
+## 1b. When Book Meeting Room does *not* send email
 
 Two features added after v1.0 change what gets sent. Both are decided **once per booking, at
 creation**, and the decision is stored so it cannot drift mid-booking.
 
 ### Native invitations replace `.ics` for connected organizers
 
-If the organizer has a healthy calendar connection ([13](13-calendar-sync.md)), RoomBook
+If the organizer has a healthy calendar connection ([13](13-calendar-sync.md)), Book Meeting Room
 creates the event through the provider API and **the provider sends the invitations**.
-RoomBook then sends **no** booking email to anyone for that booking.
+Book Meeting Room then sends **no** booking email to anyone for that booking.
 
 ```
 useNativeInvites = organizer.calendarConnection?.isHealthy === true
 ```
 
-| Organizer | Who notifies attendees | RoomBook sends |
+| Organizer | Who notifies attendees | Book Meeting Room sends |
 |-----------|------------------------|----------------|
 | Connected | Google / Microsoft, natively | Nothing (reminders still optional) |
-| Not connected | RoomBook | The full matrix below, with `.ics` |
-| Connected but token broken | RoomBook, as fallback | The full matrix below, plus one "reconnect your calendar" notice |
+| Not connected | Book Meeting Room | The full matrix below, with `.ics` |
+| Connected but token broken | Book Meeting Room, as fallback | The full matrix below, plus one "reconnect your calendar" notice |
 
 > **This is the most important rule in this document.** A user who receives both an `.ics`
 > attachment and a native Google invitation ends up with the meeting twice in their calendar
@@ -79,9 +79,9 @@ reminders. The outbox row carries `series_id` and `occurrence_count` so the temp
 
 ## 1c. D6 — organizer-only email in v1
 
-**Only the organizer receives RoomBook email in v1.** Attendees do not, unless the organizer's
+**Only the organizer receives Book Meeting Room email in v1.** Attendees do not, unless the organizer's
 calendar is connected, in which case Google or Microsoft invites them natively — which is not
-RoomBook email at all.
+Book Meeting Room email at all.
 
 This is implemented as `org_settings.notify_attendees`, which already exists in the schema and
 now **ships as `false`**. Every attendee template in the matrix below is still built and
@@ -91,7 +91,7 @@ build, so nothing is lost by starting narrow.
 | Organizer | Attendees receive |
 |-----------|-------------------|
 | Calendar connected | A **native** invitation from Google / Microsoft, with working RSVP buttons |
-| Not connected, `notify_attendees = false` (**v1 default**) | **Nothing from RoomBook.** The organizer is expected to tell them |
+| Not connected, `notify_attendees = false` (**v1 default**) | **Nothing from Book Meeting Room.** The organizer is expected to tell them |
 | Not connected, `notify_attendees = true` (your later toggle) | The full `.ics` invitation set |
 
 > **One consequence to be aware of before launch.** With the v1 default, an attendee added by
@@ -305,7 +305,7 @@ open the app to find out whether their standup still exists.
 >
 > **The meeting remains at 09:00 – 10:00 (EAT)** and your calendar has been set back to match.
 >
-> To move it, use RoomBook — it will show you which rooms are free.
+> To move it, use Book Meeting Room — it will show you which rooms are free.
 >
 > [Find a free time]
 

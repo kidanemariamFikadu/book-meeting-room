@@ -101,7 +101,7 @@ export function buildIcs(event: IcsEvent): string {
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//RoomBook//Meeting Room Booking//EN',
+    'PRODID:-//BookMeetingRoom//Meeting Room Booking//EN',
     'CALSCALE:GREGORIAN',
     // METHOD is what tells the client this is an invitation or a withdrawal
     // rather than a calendar to import.

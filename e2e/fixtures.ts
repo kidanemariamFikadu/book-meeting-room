@@ -10,7 +10,7 @@ import { execSync } from 'node:child_process'
 import { test as base, expect, type Page } from '@playwright/test'
 
 export const DATABASE_URL =
-  'postgresql://roombook:roombook_dev@localhost:5432/roombook_e2e?schema=public&connection_limit=20&pool_timeout=20'
+  'postgresql://book_meeting_room:book_meeting_room_dev@localhost:5432/book_meeting_room_e2e?schema=public&connection_limit=20&pool_timeout=20'
 
 export const PASSWORD = 'Password123!'
 

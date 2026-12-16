@@ -11,7 +11,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Check, Clock, UserCheck, X } from 'lucide-react'
 import { useState } from 'react'
 
-import { timeInZone } from '@roombook/shared'
+import { timeInZone } from '@book-meeting-room/shared'
 
 import { ApiError, api } from '../../api/client.js'
 import { useRooms } from '../../api/hooks.js'

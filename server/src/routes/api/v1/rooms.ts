@@ -11,7 +11,7 @@ import {
   createFeatureSchema,
   createRoomSchema,
   updateRoomSchema,
-} from '@roombook/shared'
+} from '@book-meeting-room/shared'
 
 import { actorOf, requireAuth } from '../../../middleware/auth.js'
 import { validate, validated } from '../../../middleware/validate.js'

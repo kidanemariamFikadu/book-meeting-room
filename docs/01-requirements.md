@@ -108,7 +108,7 @@ Roles are cumulative: `OWNER` ⊃ `ADMIN` ⊃ `EMPLOYEE`.
 | US-C4 | As an organizer, when I move the event in my own calendar, the booking moves too — unless the room is taken, in which case I am told why it could not. | MUST |
 | US-C5 | As a user who has not connected a calendar, everything still works via `.ics` attachments. | MUST |
 | US-C6 | As a user, I never receive both an `.ics` attachment and a native invitation for the same meeting. | MUST |
-| US-C7 | As a user, I disconnect my calendar at any time, and this revokes RoomBook's access at the provider. | MUST |
+| US-C7 | As a user, I disconnect my calendar at any time, and this revokes Book Meeting Room's access at the provider. | MUST |
 | US-C8 | As an admin, I map a room to our Google resource calendar or Outlook room mailbox so it shows as busy to people scheduling directly from Outlook. | SHOULD |
 | US-C9 | As an admin, I see the health of calendar connections across the organization and who needs to reconnect. | SHOULD |
 

@@ -2,7 +2,7 @@
  * Inviting people to a meeting, including guests from outside.
  *
  * The field this replaced was a multi-select of existing users. It could only
- * ever send a user id, so somebody without a RoomBook account — a client, a
+ * ever send a user id, so somebody without a Book Meeting Room account — a client, a
  * candidate, a supplier — was simply unaddable. The server had accepted an
  * email address all along; nothing could send one.
  *

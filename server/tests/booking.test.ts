@@ -6,7 +6,7 @@
 
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
-import { zonedTimeToUtc } from '@roombook/shared'
+import { zonedTimeToUtc } from '@book-meeting-room/shared'
 
 import { prisma } from '../src/db.js'
 import { resetDatabase, seedFixture, signIn, type Client, type Fixture } from './helpers.js'
@@ -584,7 +584,7 @@ describe('admin move and cancel', () => {
         startsAt: new Date(Date.now() - 7_200_000),
         endsAt: new Date(Date.now() - 3_600_000),
         status: 'CONFIRMED',
-        icsUid: `past-${Date.now()}@roombook`,
+        icsUid: `past-${Date.now()}@book-meeting-room`,
       },
     })
 
@@ -613,7 +613,7 @@ describe('admin move and cancel', () => {
         startsAt: new Date(Date.now() - 20 * 60_000),
         endsAt: new Date(Date.now() + 40 * 60_000),
         status: 'CONFIRMED',
-        icsUid: `now-${Date.now()}@roombook`,
+        icsUid: `now-${Date.now()}@book-meeting-room`,
       },
     })
 

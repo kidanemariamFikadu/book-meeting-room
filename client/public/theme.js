@@ -17,7 +17,7 @@
  */
 ;(function () {
   try {
-    var choice = localStorage.getItem('roombook.theme')
+    var choice = localStorage.getItem('book-meeting-room.theme')
     if (choice !== 'light' && choice !== 'dark' && choice !== 'system') return
 
     var resolved = choice

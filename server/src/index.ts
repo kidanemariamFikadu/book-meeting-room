@@ -31,7 +31,7 @@ async function main(): Promise<void> {
       workers: config.WORKERS_ENABLED,
       calendarSync: config.CALENDAR_SYNC_ENABLED,
     },
-    'Starting RoomBook',
+    'Starting Book Meeting Room',
   )
 
   // Fail fast and loudly: a server that accepts traffic it cannot serve is

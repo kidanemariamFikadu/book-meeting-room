@@ -22,7 +22,7 @@ import {
   administersLocation,
   can,
   type Actor,
-} from '@roombook/shared'
+} from '@book-meeting-room/shared'
 
 import { config } from '../config.js'
 import { prisma } from '../db.js'
@@ -520,7 +520,7 @@ export async function create(
             isPrivate: input.isPrivate ?? false,
             // Stable for the booking whole life, so calendar clients update
             // the entry rather than creating a second one.
-            icsUid: `${randomUUID()}@roombook`,
+            icsUid: `${randomUUID()}@book-meeting-room`,
             ...(requiresApproval
               ? { approvalExpiresAt: approvalDeadline(interval.start, ctx.approvalWindowHours) }
               : {}),

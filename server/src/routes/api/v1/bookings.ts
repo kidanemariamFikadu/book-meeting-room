@@ -12,7 +12,7 @@ import {
   endEarlySchema,
   moveBookingSchema,
   updateBookingSchema,
-} from '@roombook/shared'
+} from '@book-meeting-room/shared'
 
 import { BookingConflictError } from '../../../domain/errors.js'
 import { actorOf, requireAuth } from '../../../middleware/auth.js'

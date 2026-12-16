@@ -10,7 +10,7 @@ import {
   inviteUserSchema,
   updateOwnProfileSchema,
   updateUserSchema,
-} from '@roombook/shared'
+} from '@book-meeting-room/shared'
 
 import { prisma } from '../../../db.js'
 import { NotFoundError } from '../../../domain/errors.js'

@@ -68,7 +68,7 @@ CREATE TABLE "org_settings" (
     "recurrenceHorizonDays" INTEGER NOT NULL DEFAULT 365,
     "maxOccurrencesPerSeries" INTEGER NOT NULL DEFAULT 500,
     "approvalWindowHours" INTEGER NOT NULL DEFAULT 24,
-    "emailFromName" TEXT NOT NULL DEFAULT 'RoomBook',
+    "emailFromName" TEXT NOT NULL DEFAULT 'Book Meeting Room',
     "emailFromAddress" TEXT NOT NULL DEFAULT 'rooms@example.com',
     "createdAt" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMPTZ(3) NOT NULL,

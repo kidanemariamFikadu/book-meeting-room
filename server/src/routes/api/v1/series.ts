@@ -5,7 +5,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 
-import { EDIT_SCOPES, previewSeriesSchema, recurrenceInput } from '@roombook/shared'
+import { EDIT_SCOPES, previewSeriesSchema, recurrenceInput } from '@book-meeting-room/shared'
 
 import { actorOf, requireAuth } from '../../../middleware/auth.js'
 import { mutationLimiter } from '../../../middleware/rateLimit.js'

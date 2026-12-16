@@ -272,11 +272,11 @@ my calendar". Test T-130 exists specifically for it.
 Where a user has connected their calendar ([13](13-calendar-sync.md)), the provider handles
 recurrence natively:
 
-- RoomBook creates **one** recurring event via the Google or Microsoft API, with the `RRULE`.
+- Book Meeting Room creates **one** recurring event via the Google or Microsoft API, with the `RRULE`.
 - A single-occurrence change is pushed as a provider **instance** update (Google
   `events.instances`, Graph `/events/{id}/instances/{occurrenceId}`), not as a new event.
-- RoomBook remains the authority on **room availability**. If the user edits one occurrence in
-  Google and the new time clashes, RoomBook reverts that instance and emails them
+- Book Meeting Room remains the authority on **room availability**. If the user edits one occurrence in
+  Google and the new time clashes, Book Meeting Room reverts that instance and emails them
   ([13 §7](13-calendar-sync.md#7-conflict-resolution-who-wins)).
 - Materialized rows stay the source of truth internally; provider instance IDs are stored
   per occurrence so that instance-level updates can be addressed.

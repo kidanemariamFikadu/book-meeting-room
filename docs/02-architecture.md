@@ -197,7 +197,7 @@ book-meeting-room/
 ```
 
 npm workspaces tie the three together. `shared` is a workspace dependency of both, so imports
-are `@roombook/shared/schemas/booking` rather than `../../../shared/...`.
+are `@book-meeting-room/shared/schemas/booking` rather than `../../../shared/...`.
 
 ## 5. Layering rules
 

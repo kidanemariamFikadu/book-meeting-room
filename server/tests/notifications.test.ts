@@ -6,7 +6,7 @@
 
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { zonedTimeToUtc } from '@roombook/shared'
+import { zonedTimeToUtc } from '@book-meeting-room/shared'
 
 import { prisma } from '../src/db.js'
 import { setMailer, type Mailer, type Message } from '../src/mail/Mailer.js'
@@ -162,7 +162,7 @@ describe('sending', () => {
   it('threads all mail about one booking together', async () => {
     const id = await aBooking()
     await processOutbox()
-    expect(mailer.sent[0]!.references).toBe(`<booking-${id}@roombook>`)
+    expect(mailer.sent[0]!.references).toBe(`<booking-${id}@book-meeting-room>`)
   })
 
   it('does not send a message that is scheduled for the future', async () => {
@@ -418,7 +418,7 @@ describe('reminders', () => {
         startsAt: start,
         endsAt: new Date(start.getTime() + 3_600_000),
         status: status as never,
-        icsUid: `rem-${Math.random().toString(36).slice(2)}@roombook`,
+        icsUid: `rem-${Math.random().toString(36).slice(2)}@book-meeting-room`,
       },
     })
   }

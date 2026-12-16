@@ -120,7 +120,7 @@ test.describe('axe in dark mode', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
       try {
-        localStorage.setItem('roombook.theme', 'dark')
+        localStorage.setItem('book-meeting-room.theme', 'dark')
       } catch {
         /* nothing to do */
       }

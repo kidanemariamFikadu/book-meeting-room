@@ -4,7 +4,7 @@
 
 import { Router } from 'express'
 
-import { approveBookingSchema, rejectBookingSchema } from '@roombook/shared'
+import { approveBookingSchema, rejectBookingSchema } from '@book-meeting-room/shared'
 
 import { actorOf, requireAuth, requireRole } from '../../../middleware/auth.js'
 import { validate } from '../../../middleware/validate.js'

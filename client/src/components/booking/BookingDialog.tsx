@@ -10,7 +10,7 @@
 import { AlertTriangle, Check } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
-import { formatInZone, timeInZone } from '@roombook/shared'
+import { formatInZone, timeInZone } from '@book-meeting-room/shared'
 
 import { ApiError } from '../../api/client.js'
 import { useAuth } from '../../auth/AuthProvider.js'

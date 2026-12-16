@@ -8,7 +8,7 @@ import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
-import { addLocalDays, dateInZone } from '@roombook/shared'
+import { addLocalDays, dateInZone } from '@book-meeting-room/shared'
 
 import { useDayAvailability } from '../api/hooks.js'
 import { usePermissions } from '../auth/AuthProvider.js'

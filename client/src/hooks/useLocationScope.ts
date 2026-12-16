@@ -14,7 +14,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useLocations, type LocationSummary } from '../api/hooks.js'
 import { useAuth } from '../auth/AuthProvider.js'
 
-const STORAGE_KEY = 'roombook.locationId'
+const STORAGE_KEY = 'book-meeting-room.locationId'
 
 /** localStorage throws in a private window and returns null with site data cleared. */
 function readStored(): string | null {

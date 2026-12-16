@@ -9,7 +9,7 @@ import {
   forgotPasswordSchema,
   loginSchema,
   resetPasswordSchema,
-} from '@roombook/shared'
+} from '@book-meeting-room/shared'
 
 import * as auth from '../../../services/AuthService.js'
 import { actorOf, requireAuth } from '../../../middleware/auth.js'

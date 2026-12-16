@@ -52,7 +52,7 @@ async function seedPastBooking(title: string) {
     LIMIT 1;`
 
   execSync(
-    `docker exec roombook-postgres psql -U roombook -d roombook_e2e -c "${sql.replace(/\n/g, ' ').replace(/"/g, '\\"')}"`,
+    `docker exec book-meeting-room-postgres psql -U book_meeting_room -d book_meeting_room_e2e -c "${sql.replace(/\n/g, ' ').replace(/"/g, '\\"')}"`,
     { stdio: 'pipe' },
   )
 }

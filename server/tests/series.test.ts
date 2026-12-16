@@ -7,7 +7,7 @@
 
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
-import { timeInZone } from '@roombook/shared'
+import { timeInZone } from '@book-meeting-room/shared'
 
 import { prisma } from '../src/db.js'
 import { processOutbox } from '../src/mail/OutboxWorker.js'

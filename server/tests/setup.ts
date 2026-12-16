@@ -30,4 +30,4 @@ process.env.DATABASE_URL ??=
    * count suggests. PostgreSQL's default max_connections is 100, so 30 is
    * comfortably within budget for one test run.
    */
-  'postgresql://roombook:roombook_dev@localhost:5432/roombook_test?schema=public&connection_limit=30&pool_timeout=20'
+  'postgresql://book_meeting_room:book_meeting_room_dev@localhost:5432/book_meeting_room_test?schema=public&connection_limit=30&pool_timeout=20'

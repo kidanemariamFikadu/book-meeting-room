@@ -1,4 +1,4 @@
-# RoomBook
+# Book Meeting Room
 
 A meeting room booking system for a single organization with multiple sites.
 

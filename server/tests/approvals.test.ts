@@ -7,7 +7,7 @@
 
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
-import { zonedTimeToUtc } from '@roombook/shared'
+import { zonedTimeToUtc } from '@book-meeting-room/shared'
 
 import { prisma } from '../src/db.js'
 import { processOutbox } from '../src/mail/OutboxWorker.js'

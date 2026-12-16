@@ -4,14 +4,14 @@
  * Specification: docs/05-api-spec.md section 4.
  */
 
-import { OCCUPYING_BOOKING_STATUSES, can, subtractIntervals, type Actor } from '@roombook/shared'
+import { OCCUPYING_BOOKING_STATUSES, can, subtractIntervals, type Actor } from '@book-meeting-room/shared'
 import {
   addLocalDays,
   dateInZone,
   endOfLocalDay,
   startOfLocalDay,
   type Interval,
-} from '@roombook/shared'
+} from '@book-meeting-room/shared'
 
 import { prisma } from '../db.js'
 import { bookableWindowsOn, effectiveLimits, type RoomHoursRow, type SettingsSource } from '../domain/rules.js'

@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest'
 import { buildIcs, icsAttachment, type IcsEvent } from '../src/mail/ics.js'
 
 const base: IcsEvent = {
-  uid: 'booking-abc@roombook',
+  uid: 'booking-abc@book-meeting-room',
   sequence: 0,
   method: 'REQUEST',
   start: new Date('2026-11-04T06:00:00Z'),
@@ -44,7 +44,7 @@ describe('structure', () => {
 
   it('writes the core properties', () => {
     const ics = buildIcs(base)
-    expect(propertyOf(ics, 'UID')).toBe('UID:booking-abc@roombook')
+    expect(propertyOf(ics, 'UID')).toBe('UID:booking-abc@book-meeting-room')
     expect(propertyOf(ics, 'SEQUENCE')).toBe('SEQUENCE:0')
     expect(propertyOf(ics, 'METHOD')).toBe('METHOD:REQUEST')
     expect(propertyOf(ics, 'DTSTART')).toBe('DTSTART:20261104T060000Z')

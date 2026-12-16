@@ -337,7 +337,7 @@ export function render(
     .join('\n')
 
   return {
-    subject: storedSubject ?? String(payload.title ?? 'RoomBook notification'),
+    subject: storedSubject ?? String(payload.title ?? 'Book Meeting Room notification'),
     html: layout(`<p style="${style.body}">${esc(text).replace(/\n/g, '<br>')}</p>`),
     text,
   }

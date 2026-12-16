@@ -7,6 +7,6 @@ cd "$(dirname "$0")/.."
 mkdir -p backups
 f="backups/book-meeting-room-$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
 docker compose --env-file .env.docker -f docker-compose.prod.yml exec -T postgres \
-  pg_dump -U roombook -d roombook --no-owner | gzip > "$f"
+  pg_dump -U book_meeting_room -d book_meeting_room --no-owner | gzip > "$f"
 echo "wrote $f"
 ls -1t backups/book-meeting-room-*.sql.gz | tail -n +15 | xargs -r rm --

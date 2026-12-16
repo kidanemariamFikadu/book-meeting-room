@@ -11,7 +11,7 @@
 
 import type { NextFunction, Request, Response } from 'express'
 
-import { can, isAtLeast, type Action, type Actor, type Role } from '@roombook/shared'
+import { can, isAtLeast, type Action, type Actor, type Role } from '@book-meeting-room/shared'
 
 import { prisma } from '../db.js'
 import { AuthenticationError, AuthorizationError } from '../domain/errors.js'

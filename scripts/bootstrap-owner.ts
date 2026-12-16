@@ -111,7 +111,7 @@ async function main(): Promise<void> {
       return
     }
 
-    console.log('\nRoomBook — first-run setup\n')
+    console.log('\nBook Meeting Room — first-run setup\n')
     console.log('This creates your organization and its first owner account.')
     console.log('Nothing else is created: you add locations and rooms from the app.\n')
 

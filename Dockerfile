@@ -1,4 +1,4 @@
-# RoomBook — production image.
+# Book Meeting Room — production image.
 #
 # One process serves the JSON API and the built React bundle from the same
 # origin, which is the whole point of the monolith: session cookies behave in

@@ -11,8 +11,8 @@
  * Specification: docs/09-configuration.md, docs/06-email-notifications.md.
  */
 
-import type { Actor } from '@roombook/shared'
-import { can } from '@roombook/shared'
+import type { Actor } from '@book-meeting-room/shared'
+import { can } from '@book-meeting-room/shared'
 
 import { prisma } from '../db.js'
 import { AuthorizationError } from '../domain/errors.js'

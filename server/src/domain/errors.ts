@@ -8,7 +8,7 @@
  * Specification: docs/02-architecture.md section 5.
  */
 
-import { ERROR_STATUS, type ApiErrorBody, type ErrorCode } from '@roombook/shared'
+import { ERROR_STATUS, type ApiErrorBody, type ErrorCode } from '@book-meeting-room/shared'
 
 type Details = NonNullable<ApiErrorBody['error']['details']>
 

@@ -13,7 +13,7 @@ half-configured state where, for example, email silently does not send.
 | `NODE_ENV` | `production` | `development` \| `test` \| `production` |
 | `PORT` | `3000` | |
 | `APP_URL` | `https://rooms.acme.com` | Used to build every link in every email. Getting this wrong breaks all of them |
-| `DATABASE_URL` | `postgresql://user:pass@host:5432/roombook` | `file:./dev.db` in development |
+| `DATABASE_URL` | `postgresql://user:pass@host:5432/book_meeting_room` | `file:./dev.db` in development |
 | `SESSION_SECRET` | 32+ random bytes, base64 | Rotating it logs everyone out |
 
 ### Email
@@ -311,9 +311,9 @@ nothing.
 Restore drill:
 
 ```bash
-createdb roombook_restore_test
-pg_restore -d roombook_restore_test backup-2026-11-04.dump
-DATABASE_URL=postgresql://…/roombook_restore_test npm start
+createdb book_meeting_room_restore_test
+pg_restore -d book_meeting_room_restore_test backup-2026-11-04.dump
+DATABASE_URL=postgresql://…/book_meeting_room_restore_test npm start
 # sign in, open the calendar, open a booking, confirm history is present
 ```
 
@@ -321,9 +321,9 @@ DATABASE_URL=postgresql://…/roombook_restore_test npm start
 
 | Symptom | First checks | Likely fix |
 |---------|--------------|------------|
-| A user got the meeting **twice** in their calendar | Whether the organizer is connected; whether an `.ics` was also sent for that booking | A `useNativeInvites` bug — the single most important thing to get right ([06 §1b](06-email-notifications.md#1b-when-roombook-does-not-send-email)) |
+| A user got the meeting **twice** in their calendar | Whether the organizer is connected; whether an `.ics` was also sent for that booking | A `useNativeInvites` bug — the single most important thing to get right ([06 §1b](06-email-notifications.md#1b-when-book-meeting-room-does-not-send-email)) |
 | Calendar changes stopped flowing in | `calendar_connections.webhook_expires_at`; renewal worker logs | Expired channel. The 6-hourly reconcile should have caught it — check that worker is running |
-| A user says their calendar edit "didn't work" | Whether they received `calendar_change_rejected` | Working as designed: the room was taken and RoomBook reverted it ([13 §7](13-calendar-sync.md#7-conflict-resolution-who-wins)) |
+| A user says their calendar edit "didn't work" | Whether they received `calendar_change_rejected` | Working as designed: the room was taken and Book Meeting Room reverted it ([13 §7](13-calendar-sync.md#7-conflict-resolution-who-wins)) |
 | Everyone needs to reconnect their calendar | Whether `CALENDAR_TOKEN_KEY` changed | Restore the previous key, or set it as `CALENDAR_TOKEN_KEY_PREVIOUS` |
 | A recurring series is missing future dates | `booking_series.horizon_until`; `SeriesHorizonWorker` logs | The horizon worker is not running, or the series hit the 500-occurrence ceiling |
 | A standup shifted by an hour after a clock change | Whether the series stores `dtstart_local` + duration, or a UTC start | A recurrence DST bug — T-120/T-121 should have caught it |
@@ -428,14 +428,14 @@ It does **not** touch your development database. The rehearsal gets its own.
 
 ```bash
 # 1. A throwaway database, separate from the dev one.
-docker exec book-meeting-room-postgres psql -U roombook -d postgres \
-  -c "DROP DATABASE IF EXISTS roombook_prod;" \
-  -c "CREATE DATABASE roombook_prod OWNER roombook;"
+docker exec book-meeting-room-postgres psql -U book_meeting_room -d postgres \
+  -c "DROP DATABASE IF EXISTS book_meeting_room_prod;" \
+  -c "CREATE DATABASE book_meeting_room_prod OWNER book_meeting_room;"
 
 # 2. .env.production — gitignored, so the secret stays local.
 #    See the template committed as part of this section's work; the essentials
 #    are NODE_ENV=production, a real random SESSION_SECRET, MAIL_TRANSPORT=smtp
-#    pointed at Mailpit, DATABASE_URL on roombook_prod, and PORT=3200 so it
+#    pointed at Mailpit, DATABASE_URL on book_meeting_room_prod, and PORT=3200 so it
 #    does not collide with the dev server (3000) or the e2e suite (3100).
 
 # 3. Build, then create the schema from nothing.

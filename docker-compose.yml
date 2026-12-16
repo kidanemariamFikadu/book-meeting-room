@@ -13,9 +13,9 @@ services:
     container_name: book-meeting-room-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: roombook
-      POSTGRES_PASSWORD: roombook_dev
-      POSTGRES_DB: roombook
+      POSTGRES_USER: book_meeting_room
+      POSTGRES_PASSWORD: book_meeting_room_dev
+      POSTGRES_DB: book_meeting_room
       # Deterministic collation keeps ORDER BY identical across machines.
       POSTGRES_INITDB_ARGS: "--locale=C --encoding=UTF8"
     ports:
@@ -23,7 +23,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U roombook -d roombook"]
+      test: ["CMD-SHELL", "pg_isready -U book_meeting_room -d book_meeting_room"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -42,4 +42,4 @@ services:
 
 volumes:
   postgres_data:
-    name: roombook_postgres_data
+    name: book_meeting_room_postgres_data

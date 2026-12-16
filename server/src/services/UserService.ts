@@ -7,8 +7,8 @@
  */
 
 import type { Prisma } from '@prisma/client'
-import type { Actor, Role } from '@roombook/shared'
-import { can } from '@roombook/shared'
+import type { Actor, Role } from '@book-meeting-room/shared'
+import { can } from '@book-meeting-room/shared'
 
 import { prisma } from '../db.js'
 import {

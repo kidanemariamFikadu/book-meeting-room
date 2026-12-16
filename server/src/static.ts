@@ -44,7 +44,7 @@ export function mountStatic(app: Express): void {
     )
     app.get('/', (_req, res) => {
       res.json({
-        service: 'roombook-api',
+        service: 'book-meeting-room-api',
         status: 'running',
         ui: config.isDevelopment ? 'http://localhost:5173' : 'not built',
         health: '/healthz',

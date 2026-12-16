@@ -10,7 +10,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import type { Role } from '@roombook/shared'
+import type { Role } from '@book-meeting-room/shared'
 
 import { api } from './client.js'
 

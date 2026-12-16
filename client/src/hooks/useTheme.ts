@@ -18,7 +18,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 export type ThemeChoice = 'light' | 'dark' | 'system'
 
-export const THEME_STORAGE_KEY = 'roombook.theme'
+export const THEME_STORAGE_KEY = 'book-meeting-room.theme'
 
 export function isThemeChoice(value: unknown): value is ThemeChoice {
   return value === 'light' || value === 'dark' || value === 'system'

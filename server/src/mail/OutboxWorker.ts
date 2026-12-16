@@ -110,7 +110,7 @@ function attachmentFor(
    * RRULE, so a client shows one repeating entry rather than N unrelated
    * meetings. The per-row uid is used only for a standalone booking.
    */
-  const uid = series ? `${series.id}@roombook` : payload.icsUid
+  const uid = series ? `${series.id}@book-meeting-room` : payload.icsUid
   const start = series ? (payload.firstOccurrence ?? payload.startsAt) : payload.startsAt
 
   if (!start || !uid) return []
@@ -197,7 +197,7 @@ async function sendOne(id: string): Promise<'sent' | 'failed' | 'requeued'> {
       replyTo: row.booking?.organizer.email,
       // Threads every message about one booking together in the recipient's
       // client, which noticeably reduces inbox noise.
-      references: row.bookingId ? `<booking-${row.bookingId}@roombook>` : undefined,
+      references: row.bookingId ? `<booking-${row.bookingId}@book-meeting-room>` : undefined,
       // Stops out-of-office replies storming back; reminders are bulk.
       precedence: row.template === 'booking_reminder' ? 'bulk' : undefined,
     })

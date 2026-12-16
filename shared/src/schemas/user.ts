@@ -82,7 +82,7 @@ export const orgSettingsSchema = z
     minNoticeMinutes: z.number().int().min(0).max(100000).optional(),
     reminderLeadMinutes: z.number().int().min(0).max(10080).optional(),
     /**
-     * D6: ships `false` — only organizers receive RoomBook email in v1.
+     * D6: ships `false` — only organizers receive Book Meeting Room email in v1.
      * Flipping this to true is how attendee email gets enabled later, with no
      * build required because the templates already exist and are tested.
      */

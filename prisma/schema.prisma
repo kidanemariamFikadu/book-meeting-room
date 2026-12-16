@@ -1,4 +1,4 @@
-// RoomBook — database schema
+// Book Meeting Room — database schema
 //
 // Specification: docs/03-data-model.md
 // Every scoped table carries organizationId so multi-tenancy is a configuration
@@ -213,7 +213,7 @@ model OrgSettings {
   maxOccurrencesPerSeries Int @default(500)
   approvalWindowHours     Int @default(24)
 
-  emailFromName    String @default("RoomBook")
+  emailFromName    String @default("Book Meeting Room")
   emailFromAddress String @default("rooms@example.com")
 
   createdAt DateTime @default(now()) @db.Timestamptz(3)
@@ -777,7 +777,7 @@ model BookingCalendarLink {
   providerInstanceId String?
   providerEtag       String?
 
-  /// Hash of what RoomBook last wrote. This is the loop-prevention mechanism:
+  /// Hash of what Book Meeting Room last wrote. This is the loop-prevention mechanism:
   /// an inbound webhook matching this hash is our own echo, not a user edit.
   lastPushedHash String?
   syncState      SyncState @default(PENDING)

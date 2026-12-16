@@ -60,7 +60,7 @@ export const schema = z
     SMTP_SECURE: bool(false),
     SMTP_USER: z.string().optional(),
     SMTP_PASS: z.string().optional(),
-    MAIL_FROM_NAME: z.string().default('RoomBook'),
+    MAIL_FROM_NAME: z.string().default('Book Meeting Room'),
     MAIL_FROM_ADDRESS: z.string().email().default('rooms@example.com'),
 
     WORKERS_ENABLED: bool(true),
@@ -180,7 +180,7 @@ function load(): Config {
     // Written to stderr rather than the logger: the logger is configured from
     // this very object, so it may not exist yet.
     process.stderr.write(
-      `\nRoomBook cannot start - invalid configuration:\n${lines.join('\n')}\n\n` +
+      `\nBook Meeting Room cannot start - invalid configuration:\n${lines.join('\n')}\n\n` +
         `Check your .env against .env.example (see docs/09-configuration.md).\n\n`,
     )
     process.exit(1)

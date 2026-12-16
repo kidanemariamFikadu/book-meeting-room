@@ -9,7 +9,7 @@
 import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 
-import { timeInZone } from '@roombook/shared'
+import { timeInZone } from '@book-meeting-room/shared'
 
 import { ApiError } from '../../api/client.js'
 import {

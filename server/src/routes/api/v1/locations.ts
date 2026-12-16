@@ -5,7 +5,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 
-import { createLocationSchema, holidaySchema, updateLocationSchema } from '@roombook/shared'
+import { createLocationSchema, holidaySchema, updateLocationSchema } from '@book-meeting-room/shared'
 
 import { actorOf, requireAuth } from '../../../middleware/auth.js'
 import { validate } from '../../../middleware/validate.js'

@@ -3,7 +3,7 @@
 Version 1.3 (draft) · Last updated 2026-10-18 · Status: **awaiting sign-off before implementation**
 
 This folder is the complete specification for the Meeting Room Booking System (internally
-referred to as **RoomBook**). No application code is written yet; these documents define what
+referred to as **Book Meeting Room**). No application code is written yet; these documents define what
 will be built.
 
 **Architecture: a modular monolith.** Node.js + Express backend and a React 19 frontend, in one
@@ -18,7 +18,7 @@ sooner.
 - **1.3** — Decisions D3, D4, D6, D7, D8, D11, D12, D13, D17 resolved. Added the **approval
   workflow** ([15](15-approvals.md)) and **no-JavaScript display views**
   ([07 §8](07-ui-screens.md#8-display-views--the-no-javascript-path)); organizers may now end
-  their own in-progress booking early; RoomBook email is organizer-only for v1; both calendar
+  their own in-progress booking early; Book Meeting Room email is organizer-only for v1; both calendar
   providers in scope. Estimate rose from 46–59 to **52–66 days**.
 - **1.2** — Three features added: **recurring meetings** with full per-occurrence control
   ([12](12-recurrence.md)), **two-way calendar sync** with Google and Microsoft 365
@@ -53,7 +53,7 @@ sooner.
 | 13 | [Calendar Integration](13-calendar-sync.md) | Two-way Google / Microsoft 365 sync, OAuth, conflict resolution | Developers, IT |
 | 14 | [Multiple Locations](14-multi-location.md) | Locations as first-class, scoped admins, settings inheritance, timezones | Everyone |
 | 15 | [Approval Workflow](15-approvals.md) | Rooms that need sign-off: holding slots, expiry, approvers | Everyone |
-| 16 | [Guide for the Office Admin](16-admin-guide.md) | **Written for the person who looks after the rooms, not for a developer.** How to book, move, cancel, approve, close a room, add rooms, invite people — and what RoomBook deliberately does not do | Office admin |
+| 16 | [Guide for the Office Admin](16-admin-guide.md) | **Written for the person who looks after the rooms, not for a developer.** How to book, move, cancel, approve, close a room, add rooms, invite people — and what Book Meeting Room deliberately does not do | Office admin |
 
 ## How to review this
 

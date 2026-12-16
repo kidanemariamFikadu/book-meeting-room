@@ -1,11 +1,11 @@
-# RoomBook — Guide for the Office Admin
+# Book Meeting Room — Guide for the Office Admin
 
 This is for whoever looks after the meeting rooms. It assumes no technical knowledge and
 covers the things you will actually do, in roughly the order you will first need them.
 
 If you only read one page, read [Moving and cancelling someone else's
 meeting](#moving-and-cancelling-someone-elses-meeting) and
-[What RoomBook does not do](#what-roombook-does-not-do).
+[What Book Meeting Room does not do](#what-book-meeting-room-does-not-do).
 
 ---
 
@@ -21,7 +21,7 @@ meeting](#moving-and-cancelling-someone-elses-meeting) and
 8. [Inviting people](#8-inviting-people)
 9. [Locations and settings](#9-locations-and-settings)
 10. [Checking an email was sent](#10-checking-an-email-was-sent)
-11. [What RoomBook does not do](#what-roombook-does-not-do)
+11. [What Book Meeting Room does not do](#what-book-meeting-room-does-not-do)
 12. [If something looks wrong](#12-if-something-looks-wrong)
 
 ---
@@ -40,7 +40,7 @@ An admin can be limited to **particular locations**. An admin for London sees me
 Ababa — they need to, to find a free room — but cannot move or cancel them. An admin with no
 locations attached can administer all of them.
 
-You always have at least one owner, and RoomBook will not let you remove the last one. If it
+You always have at least one owner, and Book Meeting Room will not let you remove the last one. If it
 did, nobody could administer anything.
 
 ---
@@ -93,7 +93,7 @@ first — so a meeting for two does not take the boardroom.
 
 ## Moving and cancelling someone else's meeting
 
-This is the part of the job that needs care, so it is the part RoomBook is strictest about.
+This is the part of the job that needs care, so it is the part Book Meeting Room is strictest about.
 
 **You must give a reason, and the reason is sent to the organizer, word for word.**
 
@@ -171,7 +171,7 @@ before they come and ask you.
 Two things to expect:
 
 - **If anything is already booked in that period, the closure is refused** and you are told how
-  many bookings. Move or cancel them first. RoomBook will not silently cancel meetings for you —
+  many bookings. Move or cancel them first. Book Meeting Room will not silently cancel meetings for you —
   that would be a very unwelcome surprise for the people in them.
 - **Closures cannot overlap** each other in the same room.
 
@@ -209,7 +209,7 @@ If the room still has future bookings you are **shown how many and asked again**
 does not cancel them — somebody still has to move those meetings.
 
 **Delete** is only possible for a room that has never been booked. Once a room has history,
-deleting it would leave records pointing at nothing, so RoomBook refuses and points you at
+deleting it would leave records pointing at nothing, so Book Meeting Room refuses and points you at
 deactivation instead.
 
 ---
@@ -250,26 +250,26 @@ only when this room or site genuinely differs.
 
 ## 10. Checking an email was sent
 
-**Admin → Email log**. Every message RoomBook has tried to send, who it went to, and whether
+**Admin → Email log**. Every message Book Meeting Room has tried to send, who it went to, and whether
 it arrived.
 
 If something shows as failed, there is a **Resend** button. If a lot of things are failing,
-that is for IT — the sending account or the mail server will be the cause, not RoomBook.
+that is for IT — the sending account or the mail server will be the cause, not Book Meeting Room.
 
 ---
 
-## What RoomBook does not do
+## What Book Meeting Room does not do
 
 Worth knowing before somebody asks you.
 
-- **Attendees are not emailed.** Only the **organizer** gets email from RoomBook. Invite
+- **Attendees are not emailed.** Only the **organizer** gets email from Book Meeting Room. Invite
   attendees however you normally would — the organizer's confirmation includes a calendar
   attachment they can forward. This is a deliberate setting and can be turned on later.
-- **It does not read your calendar.** RoomBook sends calendar attachments, so a booking appears
+- **It does not read your calendar.** Book Meeting Room sends calendar attachments, so a booking appears
   in Outlook, Google Calendar or Apple Calendar, and a move or cancellation updates that same
   entry rather than adding another. But it does not look the other way: if someone accepts or
-  declines in their own calendar, RoomBook does not know, and if they move the meeting in their
-  own calendar the room booking does not move with it. **The room booking in RoomBook is the
+  declines in their own calendar, Book Meeting Room does not know, and if they move the meeting in their
+  own calendar the room booking does not move with it. **The room booking in Book Meeting Room is the
   authority on who has the room.**
 - **It does not manage anything but rooms.** No catering, no equipment bookings, no visitors,
   no desks.
@@ -288,12 +288,12 @@ Worth knowing before somebody asks you.
 | A repeating meeting has fewer dates than expected | Clashes and holidays were skipped. The confirmation email lists the skipped dates. |
 | Everything is slow, or you cannot sign in at all | This one is for IT, not for you. |
 
-**Nothing you can do in RoomBook is unrecorded.** Every move, cancellation, approval and room
+**Nothing you can do in Book Meeting Room is unrecorded.** Every move, cancellation, approval and room
 change is written to an audit log with who did it, when, and the reason they gave. That is
 there to protect you as much as anyone: if somebody asks why their meeting moved, there is an
 answer.
 
 ---
 
-*For how RoomBook is installed, configured and backed up, see
+*For how Book Meeting Room is installed, configured and backed up, see
 [09-configuration.md](09-configuration.md) — that one is written for IT.*

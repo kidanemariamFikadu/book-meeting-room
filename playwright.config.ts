@@ -14,7 +14,7 @@ import { defineConfig, devices } from '@playwright/test'
 
 const PORT = 3100
 const DATABASE_URL =
-  'postgresql://roombook:roombook_dev@localhost:5432/roombook_e2e?schema=public&connection_limit=20&pool_timeout=20'
+  'postgresql://book_meeting_room:book_meeting_room_dev@localhost:5432/book_meeting_room_e2e?schema=public&connection_limit=20&pool_timeout=20'
 
 export default defineConfig({
   testDir: './e2e',

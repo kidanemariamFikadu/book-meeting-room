@@ -42,7 +42,7 @@ userImportRouter.get('/template', importLimiter, async (req, res, next) => {
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     )
-    res.setHeader('Content-Disposition', 'attachment; filename="roombook-people.xlsx"')
+    res.setHeader('Content-Disposition', 'attachment; filename="book-meeting-room-people.xlsx"')
     // A template that reflects the organization's current locations must not
     // be served from a cache after a location is added.
     res.setHeader('Cache-Control', 'no-store')

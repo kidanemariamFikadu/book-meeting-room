@@ -20,7 +20,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { timeInZone } from '@roombook/shared'
+import { timeInZone } from '@book-meeting-room/shared'
 
 import type { DayAvailability, RoomAvailability } from '../../api/hooks.js'
 import s from './CalendarGrid.module.css'

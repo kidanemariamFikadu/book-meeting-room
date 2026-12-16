@@ -12,7 +12,7 @@ import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import type { z } from 'zod'
 
-import { acceptInviteSchema, forgotPasswordSchema, resetPasswordSchema } from '@roombook/shared'
+import { acceptInviteSchema, forgotPasswordSchema, resetPasswordSchema } from '@book-meeting-room/shared'
 
 import { ApiError, api, applyFieldErrors, setCsrfToken } from '../../api/client.js'
 import { useAuth } from '../../auth/AuthProvider.js'

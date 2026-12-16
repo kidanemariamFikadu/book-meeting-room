@@ -34,7 +34,7 @@ apiRouter.use(apiLimiter)
 
 apiRouter.get('/', (_req, res) => {
   res.json({
-    name: 'RoomBook API',
+    name: 'Book Meeting Room API',
     version: 'v1',
     milestone: 'M4 - notifications',
     docs: 'docs/05-api-spec.md',

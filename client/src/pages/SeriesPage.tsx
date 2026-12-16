@@ -9,7 +9,7 @@
 import { ArrowLeft, CalendarX, MapPin, Repeat } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
-import { timeInZone } from '@roombook/shared'
+import { timeInZone } from '@book-meeting-room/shared'
 
 import { useSeries } from '../api/hooks.js'
 import { StatusBadge } from '../components/booking/BookingDialog.js'

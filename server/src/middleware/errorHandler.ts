@@ -72,7 +72,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   res.type('html').send(
     `<!doctype html><html lang="en"><head><meta charset="utf-8">` +
       `<meta name="viewport" content="width=device-width,initial-scale=1">` +
-      `<title>${appError.status} - RoomBook</title><style>` +
+      `<title>${appError.status} - Book Meeting Room</title><style>` +
       `body{font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;` +
       `background:#0f172a;color:#e8eaf0;text-align:center;padding:24px}h1{font-size:48px;margin:0}` +
       `p{color:#9aa3b2;max-width:40ch}.id{font-family:ui-monospace,monospace;font-size:12px}` +

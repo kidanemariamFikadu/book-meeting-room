@@ -15,8 +15,8 @@
 
 import ExcelJS from 'exceljs'
 
-import type { Actor, Role } from '@roombook/shared'
-import { can } from '@roombook/shared'
+import type { Actor, Role } from '@book-meeting-room/shared'
+import { can } from '@book-meeting-room/shared'
 
 import { prisma } from '../db.js'
 import { AuthorizationError, ValidationError } from '../domain/errors.js'
@@ -71,7 +71,7 @@ export async function buildTemplate(actor: Actor): Promise<Buffer> {
   })
 
   const wb = new ExcelJS.Workbook()
-  wb.creator = 'RoomBook'
+  wb.creator = 'Book Meeting Room'
   const ws = wb.addWorksheet('People')
 
   ws.columns = [

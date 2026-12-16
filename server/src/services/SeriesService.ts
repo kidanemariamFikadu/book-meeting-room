@@ -24,7 +24,7 @@ import {
   type EditScope,
   type Occurrence,
   type RecurrenceRule,
-} from '@roombook/shared'
+} from '@book-meeting-room/shared'
 
 import { randomUUID } from 'node:crypto'
 
@@ -334,7 +334,7 @@ export async function createSeries(
          * treat the occurrences as one recurring event, and it is also what
          * RECURRENCE-ID anchors against.
          */
-        icsUid: `${randomUUID()}@roombook`,
+        icsUid: `${randomUUID()}@book-meeting-room`,
       })),
       // A race on one occurrence must not lose the whole series; the
       // constraint rejects just that row.
@@ -717,7 +717,7 @@ export async function rollHorizon(now = new Date()): Promise<HorizonResult> {
             occurrenceStartLocal: o.occurrenceStartLocal,
             isException: false,
             exceptionFields: [],
-            icsUid: `${randomUUID()}@roombook`,
+            icsUid: `${randomUUID()}@book-meeting-room`,
           })),
           skipDuplicates: true,
         })

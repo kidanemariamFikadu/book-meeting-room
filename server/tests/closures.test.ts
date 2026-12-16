@@ -153,7 +153,7 @@ describe('creating a closure', () => {
         startsAt: new Date(w.startsAt),
         endsAt: new Date(w.endsAt),
         status: 'CONFIRMED',
-        icsUid: 'closure-clash@roombook',
+        icsUid: 'closure-clash@book-meeting-room',
       },
     })
 
