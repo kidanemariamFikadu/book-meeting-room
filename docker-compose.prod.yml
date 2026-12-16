@@ -18,13 +18,15 @@
 # First run, once the stack is up, create the first owner (interactive):
 #   npm run docker:prod:bootstrap
 
+name: book-meeting-room
+
 services:
   app:
-    image: roombook:latest
+    image: book-meeting-room:latest
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: roombook-app
+    container_name: book-meeting-room-app
     restart: unless-stopped
     depends_on:
       postgres:
@@ -88,7 +90,7 @@ services:
   # TLS-terminating reverse proxy. The only service exposed to the network.
   caddy:
     image: caddy:2-alpine
-    container_name: roombook-caddy
+    container_name: book-meeting-room-caddy
     restart: unless-stopped
     depends_on:
       app:
@@ -119,12 +121,12 @@ services:
   # It is built from the `migrate` stage, which carries the Prisma CLI; the
   # runtime image deliberately does not.
   migrate:
-    image: roombook-migrate:latest
+    image: book-meeting-room-migrate:latest
     build:
       context: .
       dockerfile: Dockerfile
       target: migrate
-    container_name: roombook-migrate
+    container_name: book-meeting-room-migrate
     depends_on:
       postgres:
         condition: service_healthy
@@ -136,7 +138,7 @@ services:
 
   postgres:
     image: postgres:16-alpine
-    container_name: roombook-postgres-prod
+    container_name: book-meeting-room-postgres-prod
     restart: unless-stopped
     environment:
       POSTGRES_USER: roombook
@@ -163,6 +165,6 @@ services:
 
 volumes:
   postgres_data:
-    name: roombook_postgres_data_prod
+    name: book_meeting_room_postgres_data_prod
   caddy_data:
   caddy_config:

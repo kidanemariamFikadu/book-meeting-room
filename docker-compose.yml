@@ -5,10 +5,12 @@
 # exclusion constraint preventing double-booked rooms is exercised locally.
 # Mailpit captures every outgoing email so development needs no real SMTP.
 
+name: book-meeting-room
+
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: roombook-postgres
+    container_name: book-meeting-room-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: roombook
@@ -28,7 +30,7 @@ services:
 
   mailpit:
     image: axllent/mailpit:latest
-    container_name: roombook-mailpit
+    container_name: book-meeting-room-mailpit
     restart: unless-stopped
     ports:
       - "1025:1025"   # SMTP

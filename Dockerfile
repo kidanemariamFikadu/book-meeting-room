@@ -5,7 +5,7 @@
 # production exactly as they do in development, with no CORS and no second
 # deployment (docs/02-architecture.md section 9).
 #
-# Build:  docker build -t roombook .
+# Build:  docker build -t book-meeting-room .
 # Run:    see docker-compose.prod.yml, or docs/09-configuration.md section 3.
 
 # -----------------------------------------------------------------------------
@@ -126,8 +126,8 @@ RUN --mount=type=cache,target=/root/.npm \
 # -----------------------------------------------------------------------------
 # Stage 4 — migrations
 #
-#   docker build --target migrate -t roombook-migrate .
-#   docker run --rm -e DATABASE_URL=... roombook-migrate
+#   docker build --target migrate -t book-meeting-room-migrate .
+#   docker run --rm -e DATABASE_URL=... book-meeting-room-migrate
 #
 # A separate image, because `prisma migrate deploy` needs the Prisma CLI and
 # the runtime image deliberately does not carry it. Keeping them apart also

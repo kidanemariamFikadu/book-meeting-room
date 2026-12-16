@@ -1,5 +1,5 @@
 {
-  "name": "roombook",
+  "name": "book-meeting-room",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -34,7 +34,7 @@
     "seed": "tsx prisma/seed.ts",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
-    "docker:build": "docker build -t roombook . && docker build --target migrate -t roombook-migrate .",
+    "docker:build": "docker build -t book-meeting-room . && docker build --target migrate -t book-meeting-room-migrate .",
     "docker:prod:up": "docker compose --env-file .env.docker -f docker-compose.prod.yml up -d --build",
     "docker:prod:down": "docker compose --env-file .env.docker -f docker-compose.prod.yml down",
     "docker:prod:logs": "docker compose --env-file .env.docker -f docker-compose.prod.yml logs -f app",

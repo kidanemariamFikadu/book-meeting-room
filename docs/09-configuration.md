@@ -184,8 +184,8 @@ has five stages: `deps`, `build`, `prod-deps`, `migrate` and `runtime` — `runt
 bare `docker build .` produces the server image.
 
 ```bash
-docker build -t roombook .                              # the app
-docker build --target migrate -t roombook-migrate .     # the migration job
+docker build -t book-meeting-room .                              # the app
+docker build --target migrate -t book-meeting-room-migrate .     # the migration job
 ```
 
 Or the whole stack — PostgreSQL, the migration job, the app and a Caddy reverse proxy that
@@ -224,7 +224,7 @@ declares `depends_on: migrate: condition: service_completed_successfully`, so it
 start if migrations fail.
 
 ```bash
-docker run --rm -e DATABASE_URL=... roombook-migrate
+docker run --rm -e DATABASE_URL=... book-meeting-room-migrate
 ```
 
 **The runtime image is deliberately minimal**: no source, no compilers, no `.env`, no test
@@ -428,7 +428,7 @@ It does **not** touch your development database. The rehearsal gets its own.
 
 ```bash
 # 1. A throwaway database, separate from the dev one.
-docker exec roombook-postgres psql -U roombook -d postgres \
+docker exec book-meeting-room-postgres psql -U roombook -d postgres \
   -c "DROP DATABASE IF EXISTS roombook_prod;" \
   -c "CREATE DATABASE roombook_prod OWNER roombook;"
 
