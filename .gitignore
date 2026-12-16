@@ -15,6 +15,7 @@ shared/dist/
 .env.*
 !.env.example
 !.env.production.example
+!.env.docker.example
 *.pem
 *.key
 secrets/
@@ -61,3 +62,6 @@ scratch/
 *.local
 
 client/dist-types/
+
+# Database backups written by scripts/backup.sh
+backups/

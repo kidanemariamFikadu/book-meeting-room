@@ -1,17 +1,22 @@
 # RoomBook — production stack.
 #
-#   docker compose -f docker-compose.prod.yml up -d
+#   cp .env.docker.example .env.docker      # then fill it in
+#   docker compose --env-file .env.docker -f docker-compose.prod.yml up -d --build
 #
-# This is a single-host deployment, which suits assumption A1 (<= 500 users,
-# <= 50 rooms). It does NOT include a reverse proxy or TLS: terminate HTTPS in
-# front of this (Caddy, nginx, Traefik, or your platform's load balancer) and
-# set APP_URL to the public https:// address. The application refuses to start
-# in production with a non-HTTPS APP_URL, which is deliberate — every link in
-# every email is built from it.
+# A single-host deployment, which suits assumption A1 (<= 500 users, <= 50
+# rooms). Caddy terminates TLS (automatic Let's Encrypt for DOMAIN) and is the
+# only service published to the network; the app and database are reachable
+# only on the compose network. The application refuses to start in production
+# with a non-HTTPS APP_URL, which is deliberate — every email link is built
+# from it.
 #
-# Secrets come from a .env file NEXT TO THIS FILE, read by Compose at the host
-# level. That file is git-ignored and is never copied into the image.
-# Required: POSTGRES_PASSWORD, SESSION_SECRET, APP_URL, SMTP_*.
+# Secrets come from .env.docker, read by Compose at the host level. That file
+# is git-ignored and is never copied into an image.
+# Required: DOMAIN, APP_URL, POSTGRES_PASSWORD, SESSION_SECRET, SMTP_HOST,
+# MAIL_FROM_ADDRESS.
+#
+# First run, once the stack is up, create the first owner (interactive):
+#   npm run docker:prod:bootstrap
 
 services:
   app:
@@ -56,12 +61,12 @@ services:
       # the whole organization at once.
       TRUST_PROXY: ${TRUST_PROXY:-1}
 
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+
       CALENDAR_SYNC_ENABLED: "false"
-    ports:
-      # Bound to loopback: the reverse proxy in front reaches it, the internet
-      # does not. Change to "3000:3000" only if something else terminates TLS
-      # on another host.
-      - "127.0.0.1:3000:3000"
+    # No published ports: Caddy reaches the app over the compose network.
+    expose:
+      - "3000"
     healthcheck:
       test:
         - CMD
@@ -77,6 +82,29 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+  # TLS-terminating reverse proxy. The only service exposed to the network.
+  caddy:
+    image: caddy:2-alpine
+    container_name: roombook-caddy
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN to the public hostname}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates: losing this volume means re-issuing and can hit Let's
+      # Encrypt rate limits, so it is a named volume, not a tmpfs.
+      - caddy_data:/data
+      - caddy_config:/config
     security_opt:
       - no-new-privileges:true
 
@@ -136,3 +164,5 @@ services:
 volumes:
   postgres_data:
     name: roombook_postgres_data_prod
+  caddy_data:
+  caddy_config:

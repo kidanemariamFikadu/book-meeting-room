@@ -188,11 +188,21 @@ docker build -t roombook .                              # the app
 docker build --target migrate -t roombook-migrate .     # the migration job
 ```
 
-Or the whole stack, including PostgreSQL:
+Or the whole stack — PostgreSQL, the migration job, the app and a Caddy reverse proxy that
+obtains and renews the TLS certificate automatically:
 
 ```bash
-docker compose -f docker-compose.prod.yml up -d --build
+cp .env.docker.example .env.docker     # set DOMAIN, APP_URL, POSTGRES_PASSWORD, SESSION_SECRET, SMTP_*
+npm run docker:prod:up                 # build + start; migrations run before the app starts
+npm run docker:prod:bootstrap          # once: create the organization and first owner (interactive)
+npm run docker:prod:logs               # follow the app log
+sh scripts/backup.sh                   # compressed pg_dump into ./backups (run it from cron)
 ```
+
+Only Caddy publishes ports (80, 443). The app and PostgreSQL are reachable on the compose
+network only, and `/metrics` is blocked at the proxy. Setting `DOMAIN=localhost` and
+`APP_URL=https://localhost` rehearses the whole stack on one machine with a local certificate.
+The compose file reads `.env.docker`, not `.env`, so the development file is never picked up.
 
 **One image contains both halves of the monolith.** The built React bundle ships *inside* the
 server image: no separate web host, no CDN to configure, and no chance of the client and API

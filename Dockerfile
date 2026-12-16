@@ -204,6 +204,11 @@ COPY --from=build /app/client/dist ./client/dist
 # drifted.
 COPY --from=build /app/prisma ./prisma
 
+# First-run owner bootstrap. Plain Node runs it directly (type stripping, Node
+# 22.18+), and it needs only @prisma/client and @node-rs/argon2, both already
+# in this image:  npm run docker:prod:bootstrap
+COPY scripts/bootstrap-owner.ts ./scripts/bootstrap-owner.ts
+
 # node:22 ships an unprivileged `node` user. Running as root inside a container
 # is not isolation — a container escape starts from whatever user you were.
 USER node
