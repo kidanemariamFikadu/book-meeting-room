@@ -243,6 +243,88 @@ filename; `index.html` is served `no-cache`; and any path that is neither `/api/
 existing file falls back to `index.html` so that deep links such as `/bookings/abc` survive a
 hard refresh.
 
+### Deploying to a server
+
+A single Linux host running the Compose stack: PostgreSQL, the migration job, the app (API and
+built React site in one container) and Caddy, which terminates TLS. Only Caddy publishes ports.
+
+**Before you start**
+
+- A server with Docker and the Compose plugin; 1 vCPU and 512 MB RAM or more (see Sizing).
+- A domain (for example `rooms.example.com`) with a DNS A record pointing at the server. Caddy
+  needs it to obtain the certificate.
+- Ports 80 and 443 open, in the host firewall and in any cloud security group.
+- Real SMTP credentials. The app refuses to start with the console mailer in production.
+
+**First deployment**
+
+1. Get the code onto the server (use a deploy key or token if the repository is private):
+
+   ```bash
+   git clone https://github.com/kidanemariamFikadu/book-meeting-room.git
+   cd book-meeting-room
+   ```
+
+2. Create the configuration. `.env.docker` is git-ignored and never copied into an image:
+
+   ```bash
+   cp .env.docker.example .env.docker
+   nano .env.docker
+   ```
+
+   | Variable | Value |
+   |---|---|
+   | `DOMAIN` | Public hostname, e.g. `rooms.example.com` |
+   | `APP_URL` | `https://` plus the same hostname. Every email link is built from it |
+   | `POSTGRES_PASSWORD` | `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"` |
+   | `SESSION_SECRET` | `openssl rand -base64 32`. Placeholder-looking values are refused |
+   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM_ADDRESS` | From your mail provider |
+   | `METRICS_TOKEN` | Optional, at least 32 characters |
+
+3. Build and start. Migrations run before the app starts, and the app does not start if they fail:
+
+   ```bash
+   docker compose --env-file .env.docker -f docker-compose.prod.yml up -d --build
+   ```
+
+   The first build takes several minutes. With npm installed, `npm run docker:prod:up` does the same.
+
+4. Create the organization and its first owner, once. The script prompts for the organization
+   name, timezone, your name, email and a password, and refuses to run again once an owner exists:
+
+   ```bash
+   docker compose --env-file .env.docker -f docker-compose.prod.yml exec app node scripts/bootstrap-owner.ts
+   ```
+
+   (`npm run docker:prod:bootstrap` is the shortcut.)
+
+5. Open `https://<your domain>`, sign in as the owner, then add a location and rooms.
+   Check the stack with `docker compose --env-file .env.docker -f docker-compose.prod.yml ps` and
+   follow the app log with `... logs -f app`.
+
+**Updating**
+
+```bash
+git pull
+docker compose --env-file .env.docker -f docker-compose.prod.yml up -d --build
+```
+
+New migrations are applied automatically before the new app container starts.
+
+**Backups.** Schedule `scripts/backup.sh` from the host's cron and copy `backups/` off the server:
+
+```
+0 2 * * * cd /srv/book-meeting-room && sh scripts/backup.sh
+```
+
+Restore steps are in section 4. Do not delete the `caddy_data` volume: it holds the certificates,
+and re-issuing them can hit Let's Encrypt rate limits.
+
+**Not covered.** This stack assumes one host. A managed PostgreSQL, a load balancer or a second
+app container needs changes to the compose file (see `WORKERS_ENABLED` in it for running more
+than one app instance). The Let's Encrypt issuance and real SMTP delivery have not been exercised
+from this repository; rehearse with `DOMAIN=localhost` first (section 7).
+
 ### Start sequence
 
 1. `prisma migrate deploy` applies pending migrations.
@@ -261,9 +343,11 @@ minutes — no mail is lost and none is sent twice.
 
 ### Reverse proxy
 
-Nginx or Caddy terminates TLS and forwards to the app. Required headers:
-`X-Forwarded-For`, `X-Forwarded-Proto`, `Host`. Set `TRUST_PROXY` to match, or the rate
-limiter will see every request as coming from the proxy.
+The production compose stack includes Caddy (`deploy/Caddyfile`), which terminates TLS and
+sets the forwarding headers itself, with `TRUST_PROXY=1` to match. If you use your own proxy
+instead (nginx, a cloud load balancer), it must send `X-Forwarded-For`, `X-Forwarded-Proto` and
+`Host`, and `TRUST_PROXY` must equal the number of proxy hops, or the rate limiter will see every
+request as coming from the proxy.
 
 ### Sizing
 

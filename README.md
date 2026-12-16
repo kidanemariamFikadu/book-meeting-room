@@ -38,6 +38,8 @@ viewable at <http://localhost:8025> (Mailpit), and `/dev/emails` in the app.
 
 Or in one step: `npm run setup`.
 
+**Deploying to a server:** see [docs/09-configuration.md](docs/09-configuration.md#deploying-to-a-server).
+
 ## Layout
 
 ```
