@@ -6,10 +6,9 @@
  */
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CalendarDays, Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link } from 'react-router-dom'
 import { z } from 'zod'
 
 import { ApiError, applyFieldErrors } from '../api/client.js'
@@ -18,16 +17,13 @@ import {
   useCreateFeature,
   useDeleteFeature,
   useFeatures,
-  useRooms,
   useUpdateProfile,
 } from '../api/hooks.js'
-import { useCurrentUser, usePermissions } from '../auth/AuthProvider.js'
+import { useCurrentUser } from '../auth/AuthProvider.js'
 import { useLocationScope } from '../hooks/useLocationScope.js'
 import {
-  Badge,
   Button,
   Card,
-  EmptyState,
   ErrorNotice,
   Field,
   InfoNotice,

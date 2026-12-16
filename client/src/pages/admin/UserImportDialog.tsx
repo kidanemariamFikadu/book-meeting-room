@@ -10,7 +10,7 @@
  * Specification: docs/05-api-spec.md section 6.
  */
 
-import { AlertTriangle, Check, Download, Upload } from 'lucide-react'
+import { AlertTriangle, Check, Download } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { ApiError } from '../../api/client.js'
@@ -27,7 +27,6 @@ export function UserImportDialog({ open, onClose }: { open: boolean; onClose: ()
   const toast = useToast()
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const [filename, setFilename] = useState<string | null>(null)
   const [preview, setPreview] = useState<ImportPreview | null>(null)
   const [result, setResult] = useState<ImportResult | null>(null)
   const [error, setError] = useState<unknown>(null)
@@ -36,7 +35,6 @@ export function UserImportDialog({ open, onClose }: { open: boolean; onClose: ()
   const commitImport = useCommitImport()
 
   const reset = () => {
-    setFilename(null)
     setPreview(null)
     setResult(null)
     setError(null)
@@ -52,7 +50,6 @@ export function UserImportDialog({ open, onClose }: { open: boolean; onClose: ()
     if (!file) return
     setError(null)
     setResult(null)
-    setFilename(file.name)
     previewImport.mutate(file, {
       onSuccess: setPreview,
       onError: err => {

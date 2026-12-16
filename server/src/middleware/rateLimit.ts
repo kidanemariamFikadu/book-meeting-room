@@ -19,7 +19,7 @@ const shared: Partial<Options> = {
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   // Routed through the error hierarchy so the body matches every other error.
-  handler: (req, _res, next, options) => {
+  handler: (_req, _res, next, options) => {
     next(new RateLimitError(Math.ceil(options.windowMs / 1000)))
   },
   skip: () => config.RATE_LIMIT_DISABLED,

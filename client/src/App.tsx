@@ -8,7 +8,7 @@
  * Specification: docs/05-api-spec.md section 9.
  */
 
-import { Suspense, lazy } from 'react'
+import { lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 
 import { RedirectIfSignedIn, RequireAuth, RequireRole } from './auth/AuthProvider.js'

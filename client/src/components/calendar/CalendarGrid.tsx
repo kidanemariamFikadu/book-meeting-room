@@ -257,7 +257,6 @@ export function CalendarGrid({ data, slotMinutes = 15, onSelect, onOpenBooking }
               totalSlots={totalSlots}
               selection={selection?.roomIndex === roomIndex ? selection : null}
               cursor={cursor?.roomIndex === roomIndex ? cursor.slot : null}
-              labelFor={labelFor}
               onKeyDown={e => onRoomKeyDown(e, roomIndex)}
               onPointerDown={(e, el) => {
                 if (e.button !== 0) return
@@ -317,7 +316,6 @@ interface RoomRowProps {
   totalSlots: number
   selection: { from: number; to: number } | null
   cursor: number | null
-  labelFor: (slot: number) => string
   onKeyDown: (e: React.KeyboardEvent) => void
   onPointerDown: (e: React.PointerEvent, el: HTMLElement) => void
   onPointerMove: (e: React.PointerEvent, el: HTMLElement) => void
@@ -333,7 +331,6 @@ function RoomRow({
   totalSlots,
   selection,
   cursor,
-  labelFor,
   onKeyDown,
   onPointerDown,
   onPointerMove,

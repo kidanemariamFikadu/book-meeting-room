@@ -13,7 +13,7 @@ import { useMemo, useState } from 'react'
 
 import { describeRule, type RecurrenceRule, type RruleWeekday } from '@book-meeting-room/shared'
 
-import { Button, Checkbox, Field, Input, Modal, Select, uiStyles } from '../ui/index.js'
+import { Button, Checkbox, Input, Modal, Select, uiStyles } from '../ui/index.js'
 import s from './recurrence.module.css'
 
 const WEEKDAYS: Array<{ code: RruleWeekday; short: string }> = [

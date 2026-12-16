@@ -28,7 +28,6 @@ import { useCurrentUser } from '../../auth/AuthProvider.js'
 import {
   Badge,
   Button,
-  Card,
   Checkbox,
   ConfirmDialog,
   ErrorNotice,

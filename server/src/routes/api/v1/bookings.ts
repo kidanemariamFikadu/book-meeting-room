@@ -6,7 +6,6 @@ import { Router } from 'express'
 import { z } from 'zod'
 
 import {
-  availabilityQuerySchema,
   cancelBookingSchema,
   createBookingSchema,
   endEarlySchema,

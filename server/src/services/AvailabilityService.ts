@@ -14,7 +14,7 @@ import {
 } from '@book-meeting-room/shared'
 
 import { prisma } from '../db.js'
-import { bookableWindowsOn, effectiveLimits, type RoomHoursRow, type SettingsSource } from '../domain/rules.js'
+import { bookableWindowsOn, type RoomHoursRow, type SettingsSource } from '../domain/rules.js'
 
 /**
  * Everything the rules need about one room, loaded once.
