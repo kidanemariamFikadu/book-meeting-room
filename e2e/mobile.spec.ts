@@ -284,15 +284,27 @@ test.describe('stacking', () => {
     const nav = page.getByRole('navigation', { name: 'Main' })
     await expect(nav).toBeVisible()
 
-    const navBox = (await nav.boundingBox())!
-    const topMost = await page.evaluate(
-      ({ x, y }) => {
-        const el = document.elementFromPoint(x, y)
-        return el?.closest('nav, aside') ? 'sidebar' : (el?.className ?? 'unknown').toString()
-      },
-      { x: navBox.x + navBox.width / 2, y: navBox.y + navBox.height / 2 },
-    )
-
-    expect(topMost, 'the calendar must not paint over the navigation').toBe('sidebar')
+    /*
+     * Polled, not sampled once. The drawer slides in, and "visible" is true
+     * from the first frame of that transition: a single read of the element at
+     * the nav's centre can land mid-slide, on whatever is behind it, and fail
+     * a layout that is correct once it settles. A real stacking bug stays
+     * wrong, so it still fails after the timeout.
+     */
+    await expect
+      .poll(
+        async () => {
+          const navBox = (await nav.boundingBox())!
+          return page.evaluate(
+            ({ x, y }) => {
+              const el = document.elementFromPoint(x, y)
+              return el?.closest('nav, aside') ? 'sidebar' : (el?.className ?? 'unknown').toString()
+            },
+            { x: navBox.x + navBox.width / 2, y: navBox.y + navBox.height / 2 },
+          )
+        },
+        { message: 'the calendar must not paint over the navigation' },
+      )
+      .toBe('sidebar')
   })
 })
