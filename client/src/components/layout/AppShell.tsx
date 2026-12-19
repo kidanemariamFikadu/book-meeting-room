@@ -41,7 +41,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 
 import { usePendingApprovalCount } from '../../api/hooks.js'
 import { useAuth, usePermissions } from '../../auth/AuthProvider.js'
-import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
+import { APP_NAME, useDocumentTitle } from '../../hooks/useDocumentTitle.js'
 import { useLocationScope } from '../../hooks/useLocationScope.js'
 import { useTheme, type ThemeChoice as ThemeChoiceValue } from '../../hooks/useTheme.js'
 import { Button, FullPageSpinner } from '../ui/index.js'
@@ -488,11 +488,34 @@ function ThemeChoice() {
   )
 }
 
-/** A centred container for the auth screens, which have no shell. */
+/**
+ * The sign-in family of screens (sign in, forgot and reset password, accept an
+ * invitation), which have no shell.
+ *
+ * Wide screens: a brand panel on the left, the form on the right. Under 900px
+ * the panel's pitch is dropped and the brand sits above the form. The brand is
+ * ONE element, placed by the grid in both layouts, so the product name is on
+ * the page exactly once (branding.spec.ts relies on that).
+ */
 export function CentredLayout({ children }: { children: ReactNode }) {
   return (
-    <div className={s.centred}>
-      <div className={s.centredInner}>{children}</div>
+    <div className={s.authShell}>
+      <span className={s.authPanelBg} aria-hidden />
+      <div className={s.authBrand}>
+        <Building2 size={22} aria-hidden />
+        <span>{APP_NAME}</span>
+      </div>
+      <div className={s.authPitch}>
+        <p className={s.authPitchHead}>Find a room, book it, and get on with your day.</p>
+        <ul className={s.authPitchList}>
+          <li>See at a glance which rooms are free right now.</li>
+          <li>Book in a few taps, from your phone or your desk.</li>
+          <li>Every booking arrives in your calendar.</li>
+        </ul>
+      </div>
+      <main className={s.authForm}>
+        <div className={s.centredInner}>{children}</div>
+      </main>
     </div>
   )
 }

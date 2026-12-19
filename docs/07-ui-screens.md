@@ -148,6 +148,14 @@ forever. Getting that default right saves a great many accidental series-wide ch
 
 ## 5. Key screens in detail
 
+### S-01 — Sign in (and its sibling screens)
+
+Sign in, forgot password, reset password and accept invitation share one layout. At 900px and wider
+it is split: a brand panel on the left (product name, a one-line pitch and three plain claims) and
+the form on the right, inside a `main` landmark. Below 900px the pitch is dropped and the brand
+becomes a bar above the form. The product name is a single element in both layouts, so it is on
+the page once. The panel is the accent colour with `--color-on-fill` text, so it follows the theme.
+
 ### S-05 — Day calendar
 
 The default landing page and the most-used screen in the system.

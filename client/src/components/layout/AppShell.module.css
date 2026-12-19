@@ -435,11 +435,78 @@
 }
 
 /* ---- Mobile ---- */
-.centred {
+/*
+ * Split sign-in layout. Three grid items plus the form; the brand and pitch sit
+ * over a decorative panel background in the left column.
+ */
+.authShell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'brand form'
+    'pitch form';
+  min-height: 100dvh;
+}
+.authPanelBg {
+  grid-area: 1 / 1 / 3 / 2;
+  background: var(--color-accent);
+}
+.authBrand {
+  grid-area: brand;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-8) var(--space-8) 0;
+  font-size: var(--text-lg);
+  font-weight: 650;
+  color: var(--color-on-fill);
+}
+.authPitch {
+  grid-area: pitch;
+  align-self: center;
+  max-width: 30rem;
+  padding: var(--space-6) var(--space-8) var(--space-8);
+  color: var(--color-on-fill);
+}
+.authPitchHead {
+  margin: 0 0 var(--space-5);
+  font-size: var(--text-xl);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.authPitchList {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-base);
+}
+.authForm {
+  grid-area: form;
   display: grid;
   place-items: center;
-  min-height: 100dvh;
   padding: var(--space-6) var(--space-4);
+}
+
+@media (max-width: 900px) {
+  .authShell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'brand'
+      'form';
+  }
+  .authPanelBg {
+    grid-area: brand;
+  }
+  .authPitch {
+    display: none;
+  }
+  .authBrand {
+    padding: var(--space-4);
+  }
 }
 .centredInner {
   width: 100%;

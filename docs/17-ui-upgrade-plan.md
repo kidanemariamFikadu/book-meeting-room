@@ -161,6 +161,12 @@ Files: `pages/BookingsPage.tsx` (519 lines), `SeriesPage.tsx`, `pages/admin/Appr
 - Tests: `approvals.spec.ts`, `past-bookings.spec.ts`, `journeys.spec.ts`.
 
 ### Phase 6: sign-in and finishing (1–1.5 d)
+**Status: built** on `feat/ui-phase-6`. The split layout lives in `CentredLayout`, so sign in, forgot
+password, reset password and accept invitation all share it, with the form now inside a `main`
+landmark. The brand is one element placed by the grid in both layouts (the product name must appear
+once, `branding.spec.ts`), and the pitch lines make only claims the product keeps. The brand panel
+uses `--color-accent` with `--color-on-fill`, so it inverts correctly in dark mode. Reduced motion
+was already global (`tokens.css`). The admin screens needed nothing beyond the shared primitives.
 Files: `pages/auth/LoginPage.tsx`, `AcceptInvitePage.tsx`, `auth.module.css`, plus the admin screens
 for consistency (Rooms, People, Settings, Email log) which only inherit the new primitives.
 - Split layout: brand panel on the left (hidden under about 900 px), form on the right.

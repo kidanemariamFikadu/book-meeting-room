@@ -6,7 +6,6 @@
  */
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Building2 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import type { z } from 'zod'
@@ -16,7 +15,6 @@ import { loginSchema } from '@book-meeting-room/shared'
 import { ApiError, api, setCsrfToken } from '../../api/client.js'
 import { useAuth } from '../../auth/AuthProvider.js'
 import { Button, Card, ErrorNotice, Field, Input } from '../../components/ui/index.js'
-import { APP_NAME } from '../../hooks/useDocumentTitle.js'
 import s from './auth.module.css'
 
 type LoginValues = z.infer<typeof loginSchema>
@@ -68,10 +66,6 @@ export function LoginPage() {
 
   return (
     <Card>
-      <div className={s.brand}>
-        <Building2 size={20} aria-hidden />
-        <span>{APP_NAME}</span>
-      </div>
       <h1 className={s.title}>Sign in</h1>
       <p className={s.lede}>Book a meeting room at your organization.</p>
 
