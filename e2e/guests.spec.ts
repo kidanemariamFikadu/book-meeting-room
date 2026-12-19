@@ -106,7 +106,7 @@ test.describe('guests', () => {
     await box.fill('sam@partner.example')
     await box.press('Enter')
 
-    await dialog.getByRole('button', { name: /^Book room$/ }).click()
+    await dialog.getByRole('button', { name: /^Confirm booking$/ }).click()
     await expect(page.getByRole('heading', { name: 'Partner review' })).toBeVisible()
 
     // One message per recipient, never a shared BCC (BR-N2).

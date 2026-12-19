@@ -20,6 +20,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
@@ -504,6 +505,31 @@ export interface ModalProps {
   children?: ReactNode
   footer?: ReactNode
   wide?: boolean
+  /**
+   * How it sits on the page.
+   *
+   * - `dialog` (default): centred, modal.
+   * - `panel`: not modal. Rendered inside `container`, beside the page, which
+   *   stays usable; Escape closes it and focus returns to where it came from.
+   * - `sheet`: modal, docked to the bottom edge of a phone, with the actions
+   *   pinned under a scrolling body.
+   */
+  mode?: 'dialog' | 'panel' | 'sheet'
+  /** Where a `panel` is drawn. Ignored by the other modes. */
+  container?: HTMLElement | null
+}
+
+/** Subscribes to a CSS media query, so layout choices can be made in code. */
+export function useMediaQuery(query: string): boolean {
+  return useSyncExternalStore(
+    notify => {
+      const mq = window.matchMedia(query)
+      mq.addEventListener('change', notify)
+      return () => mq.removeEventListener('change', notify)
+    },
+    () => window.matchMedia(query).matches,
+    () => false,
+  )
 }
 
 export function Modal({
@@ -514,16 +540,45 @@ export function Modal({
   children,
   footer,
   wide,
+  mode = 'dialog',
+  container,
 }: ModalProps) {
+  const panel = mode === 'panel'
+  const sheet = mode === 'sheet'
+  /*
+   * Radix returns focus to its trigger on close. These dialogs have no
+   * trigger (a slot on the grid opens them), so focus used to fall to the
+   * page body. Remember where it was instead.
+   *
+   * Read while rendering, on the closed-to-open edge, because that is before
+   * a field inside with `autoFocus` takes focus: by the time Radix reports
+   * the dialog open, the answer is already "the title input".
+   */
+  const opener = useRef<HTMLElement | null>(null)
+  const wasOpen = useRef(false)
+  if (open && !wasOpen.current) opener.current = document.activeElement as HTMLElement | null
+  wasOpen.current = open
+
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={s.overlay} />
-        <Dialog.Content className={cx(s.modal, wide && s.modalWide)}>
+    <Dialog.Root open={open} onOpenChange={onOpenChange} modal={!panel}>
+      <Dialog.Portal container={panel ? container : undefined}>
+        {!panel && <Dialog.Overlay className={s.overlay} />}
+        <Dialog.Content
+          className={cx(s.modal, wide && s.modalWide, panel && s.modalPanel, sheet && s.modalSheet)}
+          onCloseAutoFocus={e => {
+            if (opener.current?.isConnected) {
+              e.preventDefault()
+              opener.current.focus()
+            }
+          }}
+          // Clicking the calendar beside a panel is the point of it, not a dismissal.
+          onInteractOutside={panel ? e => e.preventDefault() : undefined}
+        >
+          {sheet && <span className={s.sheetHandle} aria-hidden />}
           <div className={s.modalHead}>
             <Dialog.Title className={s.modalTitle}>{title}</Dialog.Title>
             <Dialog.Close asChild>
-              <button className={s.iconButton} aria-label="Close">
+              <button className={cx(s.iconButton, sheet && s.iconButtonTouch)} aria-label="Close">
                 <X size={16} aria-hidden />
               </button>
             </Dialog.Close>

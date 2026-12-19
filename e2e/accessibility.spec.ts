@@ -204,7 +204,7 @@ test.describe('E-08 keyboard only', () => {
     await page.keyboard.type('Booked by keyboard')
     await expect(dialog.getByLabel('Title')).toHaveValue('Booked by keyboard')
 
-    await dialog.getByRole('button', { name: /^Book room$/ }).click()
+    await dialog.getByRole('button', { name: /^Confirm booking$/ }).click()
     await expect(page.getByRole('heading', { name: 'Booked by keyboard' })).toBeVisible()
   })
 
@@ -274,7 +274,7 @@ test.describe('E-08 keyboard only', () => {
     await clickSlot(page, page.getByRole('grid').first(), 0.4)
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Title').fill('Keyboard reachable')
-    await dialog.getByRole('button', { name: /^Book room$/ }).click()
+    await dialog.getByRole('button', { name: /^Confirm booking$/ }).click()
     await expect(page.getByRole('heading', { name: 'Keyboard reachable' })).toBeVisible()
 
     await goToDate(page, DAY)

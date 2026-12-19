@@ -228,16 +228,28 @@ consume the boardroom. "Book" goes straight to a pre-filled confirmation, one cl
 │  Title*        [ Design review                     ] │
 │  Room*         [ Boardroom (14 seats) ▾            ] │
 │  Date*         [ Tue 4 Nov 2026 ]                    │
-│  From*  [09:00]  To* [10:00]   (1 hour)              │
+│  Length  (30 min) (1 hour) (1.5 hours) (2 hours) (Custom) │
+│  From*  [09:00]  To* [10:00]   (60 minutes)          │
 │                                                      │
 │  ✓ Boardroom is free at this time                    │
+│  No approval needed. Confirmed straight away.        │
 │                                                      │
 │  ▸ Add attendees, description and options            │
 │                                                      │
-│                        [ Cancel ]  [ Book room ]     │
+│                    [ Cancel ]  [ Confirm booking ]   │
 └──────────────────────────────────────────────────────┘
 ```
 
+- **Where it appears.** On a desktop-width screen the form is a **side panel** beside the
+  calendar (a non-modal `role="dialog"`, same name "New booking"): the calendar stays usable,
+  choosing another slot retargets the panel and keeps what was typed, Escape closes it and focus
+  returns to where it was. At phone width (900px and below) it is a **modal bottom sheet**, with
+  a 44px Close button and the action pinned under the scrolling form; the handle is decoration.
+- The length chips set the end time in one tap. "Custom" is selected when the times make some other
+  length, and focuses the end-time field; any valid length stays reachable.
+- The approval note is always shown and follows the room currently selected: "No approval
+  needed" or "This room needs approval. It stays pending until approved". The button reads
+  **Confirm booking**, or **Request booking** for a room that needs approval.
 - The availability line updates live as the fields change, before submission — most conflicts
   are prevented rather than reported.
 - The collapsed section holds attendees (a combo box over the staff directory that also accepts

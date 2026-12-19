@@ -125,6 +125,12 @@ Files: `pages/CalendarPage.tsx`, `calendar.module.css`, `components/calendar/Cal
   later) using a fixed clock.
 
 ### Phase 4: booking panel and sheet (3–4 d)
+**Status: built** on `feat/ui-phase-4`. `Modal` gained `mode` (`dialog` | `panel` | `sheet`) and a
+`container`; `BookingDialog` keeps its logic and conflict handling untouched. Deviations: the guests,
+private toggle and description stay behind the existing "Add attendees…" disclosure (the guest tests
+rely on it); "Custom" focuses the end-time field rather than opening a new control; the approval note
+no longer promises "within 24 hours", which nothing in the system enforces. Also fixed: the approval
+note and button followed the room that was clicked, not the one later chosen in the list.
 Files: `components/booking/BookingDialog.tsx` (565 lines), `booking.module.css`, `MoveDialog.tsx`,
 `GuestField.tsx`, `RecurrenceEditor.tsx`.
 - Desktop: render beside the calendar as a panel (D3: non-modal dialog). Selecting a slot opens it;

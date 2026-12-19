@@ -8,7 +8,7 @@
  */
 
 import { AlertTriangle, Check } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { formatInZone, timeInZone } from '@book-meeting-room/shared'
 
@@ -25,6 +25,7 @@ import {
   Badge,
   Button,
   Checkbox,
+  Chip,
   ErrorNotice,
   Field,
   Input,
@@ -69,17 +70,30 @@ interface Suggestions {
   otherRooms: FreeRoom[]
 }
 
+/** Lengths offered as one tap. Anything else is reachable through the time fields. */
+const LENGTHS: Array<{ minutes: number; label: string }> = [
+  { minutes: 30, label: '30 min' },
+  { minutes: 60, label: '1 hour' },
+  { minutes: 90, label: '1.5 hours' },
+  { minutes: 120, label: '2 hours' },
+]
+
 export function BookingDialog({
   draft,
   onClose,
   onBooked,
   onSeriesCreated,
   rooms,
+  mode = 'dialog',
+  container,
 }: {
   draft: DraftBooking
   onClose: () => void
   onBooked: (id: string) => void
   onSeriesCreated?: (seriesId: string) => void
+  /** Side panel on a desktop calendar, bottom sheet on a phone; see `Modal`. */
+  mode?: 'dialog' | 'panel' | 'sheet'
+  container?: HTMLElement | null
   /*
    * The whole day view for each room, not just its name: the availability
    * line below needs the bookable windows and the busy blocks to say anything
@@ -88,6 +102,8 @@ export function BookingDialog({
   rooms: Array<{
     roomId: string
     name: string
+    /** Whether a booking here waits for an admin. Falls back to the draft's room. */
+    requiresApproval?: boolean
     bookableWindows: Array<{ startsAt: string; endsAt: string }>
     busy: Array<{ startsAt: string; endsAt: string }>
   }>
@@ -133,6 +149,14 @@ export function BookingDialog({
 
   const durationMinutes = Math.round((end.getTime() - start.getTime()) / 60_000)
   const roomName = rooms.find(r => r.roomId === roomId)?.name ?? draft.roomName
+  /*
+   * Of the room chosen NOW, not the one clicked. Switching rooms in the
+   * list used to leave the first room's approval note (and button) in place.
+   */
+  const requiresApproval =
+    rooms.find(r => r.roomId === roomId)?.requiresApproval ?? draft.requiresApproval ?? false
+  const endInput = useRef<HTMLInputElement>(null)
+  const presetLength = LENGTHS.some(l => l.minutes === durationMinutes)
 
   const timeLabel = useMemo(
     () =>
@@ -305,6 +329,8 @@ export function BookingDialog({
       open
       onOpenChange={open => !open && onClose()}
       title="New booking"
+      mode={mode}
+      container={container}
       wide
       footer={
         <>
@@ -316,9 +342,9 @@ export function BookingDialog({
           >
             {recurrence.enabled
               ? 'Check the dates'
-              : draft.requiresApproval
-                ? 'Request room'
-                : 'Book room'}
+              : requiresApproval
+                ? 'Request booking'
+                : 'Confirm booking'}
           </Button>
         </>
       }
@@ -398,6 +424,31 @@ export function BookingDialog({
           </Select>
         </Field>
 
+        <div className={s.lengthField}>
+          <span className={s.lengthLabel} id="length-label">
+            Length
+          </span>
+          <div className={s.lengthChips} role="group" aria-labelledby="length-label">
+            {LENGTHS.map(l => (
+              <Chip
+                key={l.minutes}
+                touch
+                selected={durationMinutes === l.minutes}
+                onClick={() => {
+                  setEnd(new Date(start.getTime() + l.minutes * 60_000))
+                  setTimeError(null)
+                }}
+              >
+                {l.label}
+              </Chip>
+            ))}
+            {/* Not a preset: selected when the times below make some other length. */}
+            <Chip touch selected={!presetLength} onClick={() => endInput.current?.focus()}>
+              Custom
+            </Chip>
+          </div>
+        </div>
+
         <Field
           label="When"
           error={timeError ?? undefined}
@@ -424,6 +475,7 @@ export function BookingDialog({
             />
             <span className={s.to}>to</span>
             <Input
+              ref={endInput}
               type="time"
               value={timeInZone(end, draft.timezone)}
               onChange={e => {
@@ -446,12 +498,12 @@ export function BookingDialog({
         </p>
       )}
 
-      {draft.requiresApproval && (
-        <div className={s.approvalNote}>
-          This room needs approval. Your request holds the slot while it waits, and you will hear
-          back within 24 hours.
-        </div>
-      )}
+      {/* Said either way: not having to wonder is the point. */}
+      <p className={s.approvalNote}>
+        {requiresApproval
+          ? 'This room needs approval. Your request holds the slot and stays pending until it is approved.'
+          : 'No approval needed. The booking is confirmed straight away.'}
+      </p>
 
       <RecurrenceEditor
         value={recurrence}

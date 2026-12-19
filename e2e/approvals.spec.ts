@@ -35,7 +35,7 @@ async function requestApproval(page: import('@playwright/test').Page, title: str
   await expect(dialog.getByText(/needs approval/i)).toBeVisible()
 
   await dialog.getByLabel('Title').fill(title)
-  await dialog.getByRole('button', { name: /^(Book room|Request)/ }).click()
+  await dialog.getByRole('button', { name: /^(Confirm booking|Request booking)/ }).click()
 
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
 }

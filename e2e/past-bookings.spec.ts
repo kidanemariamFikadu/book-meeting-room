@@ -82,7 +82,7 @@ test.describe('finished meetings', () => {
     await row.click({ position: { x: box!.width * 0.4, y: box!.height / 2 } })
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Title').fill('Still to come')
-    await dialog.getByRole('button', { name: /^Book room$/ }).click()
+    await dialog.getByRole('button', { name: /^Confirm booking$/ }).click()
     await expect(page.getByRole('heading', { name: 'Still to come' })).toBeVisible()
 
     await goToDate(page, future)

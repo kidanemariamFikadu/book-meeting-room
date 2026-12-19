@@ -66,6 +66,11 @@
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
 }
+/* A phone-sized hit area; the glyph stays small. */
+.iconButtonTouch {
+  width: var(--tap-target);
+  height: var(--tap-target);
+}
 .iconButton:hover {
   background: var(--color-surface-sunken);
   color: var(--color-text);
@@ -353,6 +358,76 @@
 .modalWide {
   max-width: 44rem;
 }
+/*
+ * Side panel (desktop). Sits in the page's own flow, in the slot the page
+ * gives it, so the calendar beside it keeps its width and stays usable. The
+ * body scrolls and the actions stay put.
+ */
+.modalPanel {
+  position: sticky;
+  top: var(--space-4);
+  z-index: auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  max-height: calc(100dvh - var(--space-8));
+  overflow: hidden;
+  transform: none;
+  box-shadow: var(--shadow-md);
+}
+.modalPanel .modalBody {
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Bottom sheet (phone): modal, full width, actions pinned under the body. */
+.modalSheet {
+  top: auto;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  max-height: 92dvh;
+  overflow: hidden;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  transform: none;
+  animation: sheet-up var(--duration-base) ease-out;
+}
+.modalSheet .modalBody {
+  min-height: 0;
+  overflow: auto;
+}
+.modalSheet .modalFoot {
+  padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+}
+.modalSheet .modalFoot > * {
+  flex: 1;
+  min-height: var(--tap-target);
+}
+.modalSheet .modalFoot > :last-child {
+  flex: 2;
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(2rem);
+    opacity: 0;
+  }
+}
+/* Decorative only: it is not a control, and does not drag. */
+.sheetHandle {
+  align-self: center;
+  flex: none;
+  width: 2.5rem;
+  height: 4px;
+  margin: var(--space-2) 0 0;
+  background: var(--color-border-strong);
+  border-radius: var(--radius-pill);
+}
+
 .modalHead {
   display: flex;
   gap: var(--space-3);

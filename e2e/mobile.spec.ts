@@ -226,7 +226,7 @@ test.describe('E-09 mobile', () => {
     )
 
     await dialog.getByLabel('Title').fill('Booked on a phone')
-    const submit = dialog.getByRole('button', { name: /^Book room$/ })
+    const submit = dialog.getByRole('button', { name: /^Confirm booking$/ })
     await expect(submit).toBeVisible()
     await submit.tap()
 

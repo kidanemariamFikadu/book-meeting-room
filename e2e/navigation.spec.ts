@@ -59,7 +59,7 @@ test.describe('desktop navigation', () => {
     await row.click({ position: { x: box!.width * 0.45, y: box!.height / 2 } })
     const dialog = employeePage.getByRole('dialog')
     await dialog.getByLabel('Title').fill('Counted in the badge')
-    await dialog.getByRole('button', { name: /^(Book room|Request)/ }).click()
+    await dialog.getByRole('button', { name: /^(Confirm booking|Request booking)/ }).click()
     await expect(employeePage.getByRole('heading', { name: 'Counted in the badge' })).toBeVisible()
 
     // A fresh load of the admin's page: the count is fetched, not guessed.

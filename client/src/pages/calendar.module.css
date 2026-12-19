@@ -7,6 +7,30 @@
   margin-bottom: var(--space-4);
 }
 
+/*
+ * The calendar and, while a booking is being made on a desktop, the panel
+ * beside it. The grid scrolls inside its own box, so giving up width to the
+ * panel costs it nothing but a little more scrolling.
+ */
+.layout {
+  display: block;
+}
+
+.layoutDocked {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26rem;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.main {
+  min-width: 0;
+}
+
+.dock {
+  min-width: 0;
+}
+
 /* Today and the arrows read as one connected control. */
 .nav {
   display: flex;

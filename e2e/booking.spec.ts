@@ -104,7 +104,7 @@ test.describe('E-01 sign in and book a room', () => {
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     await dialog.getByLabel('Title').fill('Long enough to read')
-    await dialog.getByRole('button', { name: /^Book room$/ }).click()
+    await dialog.getByRole('button', { name: /^Confirm booking$/ }).click()
 
     await goToDate(page, DAY)
     await expect(page.getByText('Long enough to read').first()).toBeVisible()
@@ -132,7 +132,7 @@ test.describe('E-02 conflict recovery', () => {
     await dialog.getByLabel('Title').fill('First claim')
     // Moving the start drags the end with it, preserving the duration.
     await dialog.getByLabel('When').fill('10:00')
-    await dialog.getByRole('button', { name: /^Book room$/ }).click()
+    await dialog.getByRole('button', { name: /^Confirm booking$/ }).click()
     await expect(page.getByRole('heading', { name: 'First claim' })).toBeVisible()
 
     // Open a different, free slot in the SAME room and type an overlapping time.
@@ -142,7 +142,7 @@ test.describe('E-02 conflict recovery', () => {
     await dialog.getByLabel('Title').fill('Second claim')
     // The same start as the first claim, so the slots genuinely overlap.
     await dialog.getByLabel('When').fill('10:00')
-    await dialog.getByRole('button', { name: /^Book room$/ }).click()
+    await dialog.getByRole('button', { name: /^Confirm booking$/ }).click()
 
     await expect(dialog.getByText(/already booked/i)).toBeVisible()
     await expect(dialog.getByText(/Try instead/i)).toBeVisible()
@@ -158,7 +158,7 @@ test.describe('E-02 conflict recovery', () => {
     let dialog = page.getByRole('dialog')
     await dialog.getByLabel('Title').fill('Blocks the slot')
     await dialog.getByLabel('When').fill('14:00')
-    await dialog.getByRole('button', { name: /^Book room$/ }).click()
+    await dialog.getByRole('button', { name: /^Confirm booking$/ }).click()
     await expect(page.getByRole('heading', { name: 'Blocks the slot' })).toBeVisible()
 
     await goToDate(page, DAY)
@@ -166,7 +166,7 @@ test.describe('E-02 conflict recovery', () => {
     dialog = page.getByRole('dialog')
     await dialog.getByLabel('Title').fill('Takes an alternative')
     await dialog.getByLabel('When').fill('14:00')
-    await dialog.getByRole('button', { name: /^Book room$/ }).click()
+    await dialog.getByRole('button', { name: /^Confirm booking$/ }).click()
     await expect(dialog.getByText(/Try instead/i)).toBeVisible()
 
     // Every suggestion is directly bookable: one click, no retyping.
@@ -175,7 +175,7 @@ test.describe('E-02 conflict recovery', () => {
       .getByRole('button', { name: /\(\d+\)$/ })
       .first()
     await otherRoom.click()
-    await dialog.getByRole('button', { name: /^Book room$/ }).click()
+    await dialog.getByRole('button', { name: /^Confirm booking$/ }).click()
 
     await expect(page.getByRole('heading', { name: 'Takes an alternative' })).toBeVisible()
   })

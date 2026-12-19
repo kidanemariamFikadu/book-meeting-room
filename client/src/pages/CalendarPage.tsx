@@ -32,6 +32,7 @@ import {
   ErrorNotice,
   PageHeader,
   Skeleton,
+  useMediaQuery,
 } from '../components/ui/index.js'
 import s from './calendar.module.css'
 
@@ -49,6 +50,15 @@ export function CalendarPage() {
   const [draft, setDraft] = useState<DraftBooking | null>(null)
 
   /*
+   * Beside a desktop calendar the booking form is a panel; on a phone it is a
+   * sheet. Same component and the same accessible name either way. The
+   * breakpoint matches the one that swaps the sidebar for the tab bar.
+   */
+  const phone = useMediaQuery('(max-width: 900px)')
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const docked = draft !== null && !phone
+
+  /*
    * Filters narrow the rows; they never change the data. The booking dialog
    * still gets every room, so a person can switch to a room the filter hid.
    */
@@ -64,7 +74,9 @@ export function CalendarPage() {
   const toggleFeature = (id: string) =>
     setFilters(f => ({
       ...f,
-      featureIds: f.featureIds.includes(id) ? f.featureIds.filter(x => x !== id) : [...f.featureIds, id],
+      featureIds: f.featureIds.includes(id)
+        ? f.featureIds.filter(x => x !== id)
+        : [...f.featureIds, id],
     }))
 
   const setDate = (next: string) => {
@@ -84,7 +96,7 @@ export function CalendarPage() {
       timezone: data!.timezone,
       /*
        * Carried into the dialog so it can say the slot will have to wait.
-       * Without it the button read "Book room" and the result was a pending
+       * Without it the button read "Book" and the result was a pending
        * request — the one moment the person could have chosen a different
        * room instead, and they were not told.
        */
@@ -138,99 +150,129 @@ export function CalendarPage() {
         }
       />
 
-      <div className={s.toolbar}>
-        <div className={s.nav}>
-          <Button size="sm" onClick={() => setDate(addLocalDays(date, -1))} aria-label="Previous day">
-            <ChevronLeft size={15} aria-hidden />
-          </Button>
-          <Button size="sm" onClick={() => setDate(today)} disabled={date === today}>
-            Today
-          </Button>
-          <Button size="sm" onClick={() => setDate(addLocalDays(date, 1))} aria-label="Next day">
-            <ChevronRight size={15} aria-hidden />
-          </Button>
+      <div className={docked ? s.layoutDocked : s.layout}>
+        <div className={s.main}>
+          <div className={s.toolbar}>
+            <div className={s.nav}>
+              <Button
+                size="sm"
+                onClick={() => setDate(addLocalDays(date, -1))}
+                aria-label="Previous day"
+              >
+                <ChevronLeft size={15} aria-hidden />
+              </Button>
+              <Button size="sm" onClick={() => setDate(today)} disabled={date === today}>
+                Today
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => setDate(addLocalDays(date, 1))}
+                aria-label="Next day"
+              >
+                <ChevronRight size={15} aria-hidden />
+              </Button>
+            </div>
+
+            <input
+              type="date"
+              className={s.datePicker}
+              value={date}
+              onChange={e => e.target.value && setDate(e.target.value)}
+              aria-label="Choose a date"
+            />
+          </div>
+
+          {data && data.rooms.length > 0 && (
+            <div className={s.filters} role="group" aria-label="Filter rooms">
+              {isToday && (
+                <Chip
+                  selected={filters.freeNow}
+                  onClick={() => setFilters(f => ({ ...f, freeNow: !f.freeNow }))}
+                >
+                  Free now
+                </Chip>
+              )}
+              <Chip
+                selected={filters.large}
+                onClick={() => setFilters(f => ({ ...f, large: !f.large }))}
+              >
+                {LARGE_ROOM_SEATS}+ people
+              </Chip>
+              {features.map(f => (
+                <Chip
+                  key={f.id}
+                  selected={filters.featureIds.includes(f.id)}
+                  onClick={() => toggleFeature(f.id)}
+                >
+                  {f.name}
+                </Chip>
+              ))}
+              {filtering && (
+                <Button size="sm" variant="ghost" onClick={() => setFilters(NO_FILTERS)}>
+                  Clear filters
+                </Button>
+              )}
+            </div>
+          )}
+
+          {error && (
+            <ErrorNotice
+              title="Could not load the calendar"
+              error={error}
+              onRetry={() => void refetch()}
+            />
+          )}
+
+          {isPending && <Skeleton rows={6} />}
+
+          {data && data.rooms.length === 0 && !isPending && (
+            <Card>
+              <EmptyState
+                title="No rooms at this location"
+                description={
+                  perms.isAdmin
+                    ? 'Add a room and it will appear on this grid straight away.'
+                    : 'Ask your office admin to add the meeting rooms here.'
+                }
+                action={
+                  perms.isAdmin && (
+                    <Link to="/admin/rooms/new">
+                      <Button variant="primary">Add a room</Button>
+                    </Link>
+                  )
+                }
+              />
+            </Card>
+          )}
+
+          {data && data.rooms.length > 0 && shown.length === 0 && (
+            <Card>
+              <EmptyState
+                title="No rooms match these filters"
+                description="Try removing one, or clear them to see every room."
+                action={<Button onClick={() => setFilters(NO_FILTERS)}>Clear filters</Button>}
+              />
+            </Card>
+          )}
+
+          {data && shown.length > 0 && (
+            <CalendarGrid
+              data={{ ...data, rooms: shown }}
+              onSelect={onSelect}
+              onOpenBooking={id => navigate(`/bookings/${id}`)}
+            />
+          )}
         </div>
 
-        <input
-          type="date"
-          className={s.datePicker}
-          value={date}
-          onChange={e => e.target.value && setDate(e.target.value)}
-          aria-label="Choose a date"
-        />
+        {docked && <aside ref={setSlot} className={s.dock} aria-label="New booking" />}
       </div>
 
-      {data && data.rooms.length > 0 && (
-        <div className={s.filters} role="group" aria-label="Filter rooms">
-          {isToday && (
-            <Chip selected={filters.freeNow} onClick={() => setFilters(f => ({ ...f, freeNow: !f.freeNow }))}>
-              Free now
-            </Chip>
-          )}
-          <Chip selected={filters.large} onClick={() => setFilters(f => ({ ...f, large: !f.large }))}>
-            {LARGE_ROOM_SEATS}+ people
-          </Chip>
-          {features.map(f => (
-            <Chip key={f.id} selected={filters.featureIds.includes(f.id)} onClick={() => toggleFeature(f.id)}>
-              {f.name}
-            </Chip>
-          ))}
-          {filtering && (
-            <Button size="sm" variant="ghost" onClick={() => setFilters(NO_FILTERS)}>
-              Clear filters
-            </Button>
-          )}
-        </div>
-      )}
-
-      {error && (
-        <ErrorNotice title="Could not load the calendar" error={error} onRetry={() => void refetch()} />
-      )}
-
-      {isPending && <Skeleton rows={6} />}
-
-      {data && data.rooms.length === 0 && !isPending && (
-        <Card>
-          <EmptyState
-            title="No rooms at this location"
-            description={
-              perms.isAdmin
-                ? 'Add a room and it will appear on this grid straight away.'
-                : 'Ask your office admin to add the meeting rooms here.'
-            }
-            action={
-              perms.isAdmin && (
-                <Link to="/admin/rooms/new">
-                  <Button variant="primary">Add a room</Button>
-                </Link>
-              )
-            }
-          />
-        </Card>
-      )}
-
-      {data && data.rooms.length > 0 && shown.length === 0 && (
-        <Card>
-          <EmptyState
-            title="No rooms match these filters"
-            description="Try removing one, or clear them to see every room."
-            action={<Button onClick={() => setFilters(NO_FILTERS)}>Clear filters</Button>}
-          />
-        </Card>
-      )}
-
-      {data && shown.length > 0 && (
-        <CalendarGrid
-          data={{ ...data, rooms: shown }}
-          onSelect={onSelect}
-          onOpenBooking={id => navigate(`/bookings/${id}`)}
-        />
-      )}
-
-      {draft && data && (
+      {draft && data && (phone || slot) && (
         <BookingDialog
           draft={draft}
           rooms={data.rooms}
+          mode={phone ? 'sheet' : 'panel'}
+          container={slot}
           onClose={() => setDraft(null)}
           onBooked={id => {
             setDraft(null)
