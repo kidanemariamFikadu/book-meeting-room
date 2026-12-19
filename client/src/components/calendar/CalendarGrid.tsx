@@ -18,12 +18,15 @@
  *   Home/End       first / last bookable slot of the day
  */
 
+import { Clock } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { timeInZone } from '@book-meeting-room/shared'
+import { dateInZone, timeInZone } from '@book-meeting-room/shared'
 
 import type { DayAvailability, RoomAvailability } from '../../api/hooks.js'
+import { StatusPill } from '../ui/index.js'
 import s from './CalendarGrid.module.css'
+import { roomStatus, type RoomStatus } from './roomStatus.js'
 
 export interface SlotSelection {
   roomId: string
@@ -214,7 +217,13 @@ export function CalendarGrid({ data, slotMinutes = 15, onSelect, onOpenBooking }
    * page next happens to re-render.
    */
   const now = Date.now()
-  const nowVisible = nowMinutes >= dayStart && nowMinutes <= dayEnd
+  /*
+   * "Free now" only means something on today's grid. On any other day the
+   * header shows the room's facts and no live status, rather than a status
+   * that is true of a moment the viewer is not looking at.
+   */
+  const isToday = data.date === dateInZone(new Date(now), timezone)
+  const nowVisible = isToday && nowMinutes >= dayStart && nowMinutes <= dayEnd
   const nowPercent = ((nowMinutes - dayStart) / (dayEnd - dayStart)) * 100
 
   if (data.rooms.length === 0) return null
@@ -253,6 +262,7 @@ export function CalendarGrid({ data, slotMinutes = 15, onSelect, onOpenBooking }
               dayStart={dayStart}
               dayEnd={dayEnd}
               now={now}
+              status={isToday ? roomStatus(room, now, timezone) : null}
               timezone={timezone}
               totalSlots={totalSlots}
               selection={selection?.roomIndex === roomIndex ? selection : null}
@@ -276,6 +286,10 @@ export function CalendarGrid({ data, slotMinutes = 15, onSelect, onOpenBooking }
           {nowVisible && (
             <div className={s.nowLine} style={{ left: `calc(var(--room-col) + ${nowPercent}% * var(--track-ratio))` }}>
               <span className={s.nowDot} aria-hidden />
+              {/* The time, in the marker itself: the line says "now", this says when. */}
+              <span className={s.nowTag} aria-hidden>
+                {labelForMinutes(nowMinutes)}
+              </span>
             </div>
           )}
         </div>
@@ -313,6 +327,8 @@ interface RoomRowProps {
   timezone: string
   /** Re-read each minute, so "finished" becomes true as the meeting ends. */
   now: number
+  /** The room's live state; null when the grid is not showing today. */
+  status: RoomStatus | null
   totalSlots: number
   selection: { from: number; to: number } | null
   cursor: number | null
@@ -327,6 +343,7 @@ function RoomRow({
   dayStart,
   dayEnd,
   now,
+  status,
   timezone,
   totalSlots,
   selection,
@@ -348,9 +365,20 @@ function RoomRow({
   return (
     <>
       <div className={s.roomCell}>
-        <span className={s.roomSwatch} style={{ background: room.colour }} aria-hidden />
-        <span className={s.roomName}>{room.name}</span>
-        <span className={s.roomMeta}>{room.capacity}</span>
+        <div className={s.roomHead}>
+          <span className={s.roomSwatch} style={{ background: room.colour }} aria-hidden />
+          <span className={s.roomName}>{room.name}</span>
+        </div>
+        {/* Facts as words: "8 seats · Screen, Video call". The colour swatch
+            above never carries meaning on its own (NFR-5). */}
+        <span className={s.roomMeta} title={roomFacts(room)}>
+          {roomFacts(room)}
+        </span>
+        {status && (
+          <StatusPill tone={status.kind === 'free' ? 'success' : status.kind === 'busy' ? 'warning' : 'neutral'}>
+            {status.label}
+          </StatusPill>
+        )}
       </div>
 
       {/*
@@ -420,6 +448,8 @@ function RoomRow({
            */
           const hasEnded = new Date(b.endsAt).getTime() <= now
 
+          const pending = b.status === 'PENDING_APPROVAL'
+
           const cls = [
             s.booking,
             b.isMine ? s.bookingMine : '',
@@ -440,9 +470,11 @@ function RoomRow({
               }}
               onPointerDown={e => e.stopPropagation()}
               onClick={() => onOpenBooking(b.bookingId)}
-              aria-label={`${room.name}, ${timeInZone(new Date(b.startsAt), timezone)} to ${timeInZone(new Date(b.endsAt), timezone)}, ${b.title}${b.organizer ? `, ${b.organizer.fullName}` : ''}, ${hasEnded ? 'finished' : 'booked'}`}
+              aria-label={`${room.name}, ${timeInZone(new Date(b.startsAt), timezone)} to ${timeInZone(new Date(b.endsAt), timezone)}, ${b.title}${b.organizer ? `, ${b.organizer.fullName}` : ''}, ${hasEnded ? 'finished' : pending ? 'awaiting approval' : 'booked'}`}
             >
               <span className={s.blockLabel}>
+                {/* A clock beside a dashed outline: two cues that are not colour. */}
+                {pending && !hasEnded && <Clock size={12} className={s.pendingIcon} aria-hidden />}
                 {b.title}
                 {b.organizer && <span className={s.blockOrganizer}>{b.organizer.fullName}</span>}
               </span>
@@ -452,6 +484,18 @@ function RoomRow({
       </div>
     </>
   )
+}
+
+/** "8 seats · Screen, Video call", with the floor when the room has one. */
+function roomFacts(room: RoomAvailability): string {
+  const parts = [`${room.capacity} ${room.capacity === 1 ? 'seat' : 'seats'}`]
+  if (room.floor) parts.push(room.floor)
+  if (room.features.length > 0) parts.push(room.features.map(f => f.name).join(', '))
+  return parts.join(' · ')
+}
+
+function labelForMinutes(total: number): string {
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
 
 /** Current time in the grid zone, refreshed each minute for the now-line. */

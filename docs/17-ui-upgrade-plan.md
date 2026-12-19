@@ -103,6 +103,12 @@ Files: `components/layout/AppShell.tsx`, `AppShell.module.css`.
   (≥ 44 px) for the tab bar.
 
 ### Phase 3: calendar page (3 d with D1 = A, +5–7 d more for B)
+**Status: built** on `feat/ui-phase-3`. Deviations from the list below: the pending block shows a
+clock icon plus a dashed outline, and its accessible name ends "awaiting approval" (the visible
+words would not fit a one-hour block); the status pill and "Free now" appear for today only, since
+"free now" is meaningless on another date; the filters are client-side over the day's data, so the
+booking dialog still receives every room. Logic is in `components/calendar/roomStatus.ts`
+(unit-tested against fixed times) and `e2e/calendar-rooms.spec.ts`.
 Files: `pages/CalendarPage.tsx`, `calendar.module.css`, `components/calendar/CalendarGrid.*`,
 `hooks/useLocationScope.ts`.
 - Header: large date title with location and room count, Today + arrows as one group.

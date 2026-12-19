@@ -7,14 +7,14 @@
  */
 
 .wrapper {
-  --room-col: 11rem;
+  --room-col: 13.5rem;
   /*
    * Taller rows. At 46px a booking block had room for its title or its
    * organizer, not both, and four rooms left most of a 900px screen empty
    * below the grid. 62px is still compact enough that a dozen rooms fit
    * without scrolling.
    */
-  --row-height: 62px;
+  --row-height: 78px;
 }
 
 .scroller {
@@ -92,13 +92,23 @@
   left: 0;
   z-index: var(--z-grid-sticky);
   display: flex;
-  gap: var(--space-2);
-  align-items: center;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
   height: var(--row-height);
   padding: 0 var(--space-3);
   background: var(--color-surface);
   border-top: 1px solid var(--color-border);
   border-right: 1px solid var(--color-border);
+}
+
+.roomHead {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  max-width: 100%;
 }
 
 .roomSwatch {
@@ -118,8 +128,12 @@
 }
 
 .roomMeta {
+  max-width: 100%;
+  overflow: hidden;
   font-size: var(--text-caption);
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ---- Time track ---- */
@@ -166,15 +180,15 @@
 .booking,
 .closure {
   position: absolute;
-  top: 3px;
-  bottom: 3px;
+  top: 5px;
+  bottom: 5px;
   display: flex;
   align-items: center;
   padding: 0 var(--space-2);
   overflow: hidden;
   font: inherit;
   text-align: left;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
 }
 
 .booking {
@@ -249,6 +263,11 @@
   white-space: nowrap;
 }
 
+.pendingIcon {
+  flex: none;
+  align-self: center;
+}
+
 .blockOrganizer {
   font-weight: 400;
   opacity: 0.75;
@@ -291,6 +310,24 @@
   background: var(--color-secondary);
   pointer-events: none;
   z-index: var(--z-grid-now);
+}
+
+/* The time, as a small amber label at the top of the line. Dark ink on the
+   amber fill, never amber text (tokens.css explains the contrast). */
+.nowTag {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  padding: 0 var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.1rem;
+  color: var(--color-secondary-on);
+  white-space: nowrap;
+  background: var(--color-secondary);
+  border-radius: var(--radius-sm);
+  transform: translateX(-50%);
 }
 
 .nowDot {
@@ -353,4 +390,20 @@
   background: var(--color-surface-sunken);
   border-color: var(--color-border-strong);
   opacity: 0.7;
+}
+
+/*
+ * Phones: the room column is sticky, so every pixel it takes is a pixel of
+ * timeline that is always covered. At desktop width it is over half of a
+ * 412px screen and sits on top of the tap targets. Keep the name and the
+ * status; the seats line is still in each track's accessible name.
+ */
+@media (max-width: 900px) {
+  .wrapper {
+    --room-col: 8.5rem;
+  }
+
+  .roomMeta {
+    display: none;
+  }
 }

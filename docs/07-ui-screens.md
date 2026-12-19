@@ -176,7 +176,15 @@ Behaviour:
   default-length slot. A **drag** across empty space selects a custom range.
 - Hovering a booking shows title, organizer, time and attendee count. Private bookings the
   viewer may not see show only "Busy" (BR-P3).
-- A **now line** marks the current time and the page auto-advances it.
+- A **now line** marks the current time, carries it as an amber label, and advances itself.
+- Each room header gives seats, floor and feature names as words, and, on today's grid only, a
+  status pill: "Free now", "Free until 14:00", "In use until 11:30", "Opens at 08:00", "Closed
+  for today". Computed in the browser from the day's bookings and closures.
+- **Filter chips** above the grid narrow the rows: "Free now" (today only), "6+ people", and one
+  per room feature in use. They are client-side; "Clear filters" resets them, and a filter that
+  matches nothing says so. The booking dialog still lists every room.
+- A **pending-approval** booking is drawn with a dashed outline and a clock icon, and its
+  accessible name ends "awaiting approval", so it never relies on colour.
 - Admins see a small "⋯" on every booking with Move and Cancel.
 - **Keyboard:** arrow keys move a cursor cell by cell, `Enter` starts a booking at the cursor,
   `Shift+Arrow` extends the selection, `Escape` cancels. Each cell is a real focusable element

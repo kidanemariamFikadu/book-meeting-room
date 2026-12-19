@@ -5,7 +5,7 @@
  */
 
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { addLocalDays, dateInZone } from '@book-meeting-room/shared'
@@ -14,10 +14,20 @@ import { useDayAvailability } from '../api/hooks.js'
 import { usePermissions } from '../auth/AuthProvider.js'
 import { BookingDialog, type DraftBooking } from '../components/booking/BookingDialog.js'
 import { CalendarGrid, type SlotSelection } from '../components/calendar/CalendarGrid.js'
+import {
+  featureOptions,
+  filterRooms,
+  hasActiveFilters,
+  LARGE_ROOM_SEATS,
+  NO_FILTERS,
+  type RoomFilters,
+} from '../components/calendar/roomStatus.js'
 import { useLocationScope } from '../hooks/useLocationScope.js'
+import { useNow } from '../hooks/useNow.js'
 import {
   Button,
   Card,
+  Chip,
   EmptyState,
   ErrorNotice,
   PageHeader,
@@ -37,6 +47,25 @@ export function CalendarPage() {
 
   const { data, isPending, error, refetch } = useDayAvailability(date, selected?.id)
   const [draft, setDraft] = useState<DraftBooking | null>(null)
+
+  /*
+   * Filters narrow the rows; they never change the data. The booking dialog
+   * still gets every room, so a person can switch to a room the filter hid.
+   */
+  const [filters, setFilters] = useState<RoomFilters>(NO_FILTERS)
+  const now = useNow()
+  const isToday = date === today
+  const shown = useMemo(
+    () => (data ? filterRooms(data.rooms, filters, now, data.timezone) : []),
+    [data, filters, now],
+  )
+  const features = useMemo(() => (data ? featureOptions(data.rooms) : []), [data])
+  const filtering = hasActiveFilters(filters)
+  const toggleFeature = (id: string) =>
+    setFilters(f => ({
+      ...f,
+      featureIds: f.featureIds.includes(id) ? f.featureIds.filter(x => x !== id) : [...f.featureIds, id],
+    }))
 
   const setDate = (next: string) => {
     const p = new URLSearchParams(params)
@@ -93,7 +122,13 @@ export function CalendarPage() {
     <>
       <PageHeader
         title={friendlyDate(date, today)}
-        description={`${selected.name} · all times ${selected.timezone}`}
+        description={`${selected.name} · ${
+          data
+            ? filtering
+              ? `${shown.length} of ${data.rooms.length} rooms`
+              : `${data.rooms.length} ${data.rooms.length === 1 ? 'room' : 'rooms'}`
+            : 'rooms'
+        } · all times ${selected.timezone}`}
         actions={
           <Link to="/find">
             <Button>
@@ -125,6 +160,29 @@ export function CalendarPage() {
         />
       </div>
 
+      {data && data.rooms.length > 0 && (
+        <div className={s.filters} role="group" aria-label="Filter rooms">
+          {isToday && (
+            <Chip selected={filters.freeNow} onClick={() => setFilters(f => ({ ...f, freeNow: !f.freeNow }))}>
+              Free now
+            </Chip>
+          )}
+          <Chip selected={filters.large} onClick={() => setFilters(f => ({ ...f, large: !f.large }))}>
+            {LARGE_ROOM_SEATS}+ people
+          </Chip>
+          {features.map(f => (
+            <Chip key={f.id} selected={filters.featureIds.includes(f.id)} onClick={() => toggleFeature(f.id)}>
+              {f.name}
+            </Chip>
+          ))}
+          {filtering && (
+            <Button size="sm" variant="ghost" onClick={() => setFilters(NO_FILTERS)}>
+              Clear filters
+            </Button>
+          )}
+        </div>
+      )}
+
       {error && (
         <ErrorNotice title="Could not load the calendar" error={error} onRetry={() => void refetch()} />
       )}
@@ -151,9 +209,19 @@ export function CalendarPage() {
         </Card>
       )}
 
-      {data && data.rooms.length > 0 && (
+      {data && data.rooms.length > 0 && shown.length === 0 && (
+        <Card>
+          <EmptyState
+            title="No rooms match these filters"
+            description="Try removing one, or clear them to see every room."
+            action={<Button onClick={() => setFilters(NO_FILTERS)}>Clear filters</Button>}
+          />
+        </Card>
+      )}
+
+      {data && shown.length > 0 && (
         <CalendarGrid
-          data={data}
+          data={{ ...data, rooms: shown }}
           onSelect={onSelect}
           onOpenBooking={id => navigate(`/bookings/${id}`)}
         />
