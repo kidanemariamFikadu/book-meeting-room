@@ -473,24 +473,6 @@
   margin-bottom: var(--space-2);
 }
 
-.expiry,
-.expiryUrgent {
-  display: inline-flex;
-  gap: var(--space-1);
-  align-items: center;
-  padding: 2px var(--space-2);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-sunken);
-  color: var(--color-text-muted);
-}
-
-.expiryUrgent {
-  background: var(--color-danger-subtle);
-  color: var(--color-danger);
-}
-
 .approvalTitle {
   margin: 0 0 var(--space-2);
   font-size: var(--text-base);

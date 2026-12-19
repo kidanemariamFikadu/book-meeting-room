@@ -168,12 +168,37 @@
   color: var(--color-text-subtle);
 }
 
-.rowWhen {
+.dayGroup {
+  margin-bottom: var(--space-4);
+}
+
+.dayHeading {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+/* The time column: start time prominent, end beneath, and a fixed width so
+   titles line up down the list. */
+.rowTime {
   display: grid;
   gap: 2px;
-  text-align: right;
-  font-size: var(--text-sm);
-  white-space: nowrap;
+  flex: none;
+  width: 4.75rem;
+}
+
+.rowTimeStart {
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.rowRepeat {
+  display: inline-flex;
+  margin-left: var(--space-2);
+  vertical-align: middle;
+  color: var(--color-text-subtle);
 }
 
 /* ---- Detail ---- */
@@ -269,9 +294,6 @@
 @media (max-width: 640px) {
   .row {
     flex-wrap: wrap;
-  }
-  .rowWhen {
-    text-align: left;
   }
   .finder > div {
     min-width: 100%;

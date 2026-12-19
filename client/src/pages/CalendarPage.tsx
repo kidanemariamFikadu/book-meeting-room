@@ -13,6 +13,7 @@ import { addLocalDays, dateInZone } from '@book-meeting-room/shared'
 import { useDayAvailability } from '../api/hooks.js'
 import { usePermissions } from '../auth/AuthProvider.js'
 import { BookingDialog, type DraftBooking } from '../components/booking/BookingDialog.js'
+import { friendlyDate } from '../components/booking/groupByDay.js'
 import { CalendarGrid, type SlotSelection } from '../components/calendar/CalendarGrid.js'
 import {
   featureOptions,
@@ -286,18 +287,4 @@ export function CalendarPage() {
       )}
     </>
   )
-}
-
-/** "Today", "Tomorrow", or a full date — friendlier than a bare ISO string. */
-function friendlyDate(date: string, today: string): string {
-  if (date === today) return 'Today'
-  if (date === addLocalDays(today, 1)) return 'Tomorrow'
-  if (date === addLocalDays(today, -1)) return 'Yesterday'
-  const [y, m, d] = date.split('-').map(Number)
-  return new Intl.DateTimeFormat('en-GB', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(y!, m! - 1, d!)))
 }

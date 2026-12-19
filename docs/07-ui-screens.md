@@ -273,6 +273,20 @@ consume the boardroom. "Book" goes straight to a pre-filled confirmation, one cl
 
 Every suggestion is a one-click rebooking. The user never retypes anything.
 
+### S-09 — My bookings
+
+A list, not a table. The tabs choose whose bookings ("Organized by me", "I am invited"; arrow keys
+move between them). Below, **Upcoming** and **Past** are each grouped under a heading per day
+("Today", "Tomorrow", "Thursday 8 January"), and every row is a link to the booking: start and end
+time in a fixed column, the room, and the status as a pill. The day is the day in the *room's* zone.
+A repeating meeting carries a repeat icon (with a text alternative). Move, Cancel and Edit series
+live on the booking and series pages, not in the row, because a row is itself a link.
+
+The **approval queue** (S-29) shows each request as a card: how long until it lapses (a pill with
+the words, warning-toned inside two hours), "yours to decide" when the admin was named, the
+requester with their initials, and Approve / Approve in another room / Reject. Rejecting still
+requires a reason of 3 to 500 characters (BR-A4); approving needs none.
+
 ### S-08 — Booking detail
 
 Shows the booking, who may do what to it, and — for admins — its full history and the emails it

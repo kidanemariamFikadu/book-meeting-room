@@ -19,6 +19,7 @@ import {
 import { useCurrentUser, usePermissions } from '../auth/AuthProvider.js'
 import { StatusBadge } from '../components/booking/BookingDialog.js'
 import { CancelDialog, MoveDialog } from '../components/booking/MoveDialog.js'
+import { groupByDay } from '../components/booking/groupByDay.js'
 import { useLocationScope } from '../hooks/useLocationScope.js'
 import {
   Badge,
@@ -31,6 +32,9 @@ import {
   PageHeader,
   Select,
   Skeleton,
+  StatusPill,
+  Tabs,
+  tabPanelProps,
   useToast,
 } from '../components/ui/index.js'
 import s from './calendar.module.css'
@@ -62,24 +66,17 @@ export function MyBookingsPage() {
         }
       />
 
-      <div className={s.tabs} role="tablist">
-        <button
-          role="tab"
-          aria-selected={scope === 'mine'}
-          className={scope === 'mine' ? `${s.tab} ${s.tabOn}` : s.tab}
-          onClick={() => setScope('mine')}
-        >
-          Organized by me
-        </button>
-        <button
-          role="tab"
-          aria-selected={scope === 'attending'}
-          className={scope === 'attending' ? `${s.tab} ${s.tabOn}` : s.tab}
-          onClick={() => setScope('attending')}
-        >
-          I am invited
-        </button>
-      </div>
+      <Tabs
+        label="Whose bookings"
+        idPrefix="my-bookings"
+        value={scope}
+        onChange={id => setScope(id as 'mine' | 'attending')}
+        tabs={[
+          { id: 'mine', label: 'Organized by me' },
+          { id: 'attending', label: 'I am invited' },
+        ]}
+      />
+      <div {...tabPanelProps('my-bookings', scope)}>
 
       {isPending && <Skeleton rows={4} />}
 
@@ -104,24 +101,43 @@ export function MyBookingsPage() {
       {upcoming.length > 0 && (
         <section className={s.section}>
           <h2 className={s.sectionTitle}>Upcoming</h2>
-          <div className={s.list}>
-            {upcoming.map(b => (
-              <BookingRow key={b.id} booking={b} />
-            ))}
-          </div>
+          <DayGroups bookings={upcoming} now={now} />
         </section>
       )}
 
       {past.length > 0 && (
         <section className={s.section}>
           <h2 className={s.sectionTitle}>Past</h2>
-          <div className={s.list}>
-            {past.slice(0, 25).map(b => (
-              <BookingRow key={b.id} booking={b} muted />
-            ))}
-          </div>
+          <DayGroups bookings={past.slice(0, 25)} now={now} muted />
         </section>
       )}
+      </div>
+    </>
+  )
+}
+
+/** Rows under a heading per day, so "what is on Thursday" reads at a glance. */
+function DayGroups({
+  bookings,
+  now,
+  muted = false,
+}: {
+  bookings: BookingDetail[]
+  now: number
+  muted?: boolean
+}) {
+  return (
+    <>
+      {groupByDay(bookings, now).map(group => (
+        <div key={group.date} className={s.dayGroup}>
+          <h3 className={s.dayHeading}>{group.label}</h3>
+          <div className={s.list}>
+            {group.items.map(b => (
+              <BookingRow key={b.id} booking={b} muted={muted} />
+            ))}
+          </div>
+        </div>
+      ))}
     </>
   )
 }
@@ -143,24 +159,31 @@ function BookingRow({ booking, muted = false }: { booking: BookingDetail; muted?
 
   return (
     <Link to={`/bookings/${booking.id}`} className={muted ? `${s.row} ${s.rowMuted}` : s.row}>
+      {/* The day is in the heading above; the row carries the time. */}
+      <span className={s.rowTime}>
+        <span className={s.rowTimeStart}>{timeInZone(new Date(booking.startsAt), tz)}</span>
+        <span className={s.rowMeta}>until {timeInZone(new Date(booking.endsAt), tz)}</span>
+      </span>
       <span className={s.rowSwatch} style={{ background: booking.room.colour }} aria-hidden />
       <span className={s.rowMain}>
-        <span className={s.rowTitle}>{booking.title}</span>
+        <span className={s.rowTitle}>
+          {booking.title}
+          {booking.seriesId && (
+            <span className={s.rowRepeat}>
+              <Repeat size={12} aria-hidden />
+              <span className="visually-hidden">Repeating meeting</span>
+            </span>
+          )}
+        </span>
         <span className={s.rowMeta}>
           {booking.room.name} · {booking.room.location.name}
-        </span>
-      </span>
-      <span className={s.rowWhen}>
-        {formatForDisplay(new Date(booking.startsAt), tz, { withDate: true })}
-        <span className={s.rowMeta}>
-          until {timeInZone(new Date(booking.endsAt), tz)}
         </span>
       </span>
       {/* A cancelled meeting is cancelled, whenever it was: the status still
           leads. "Finished" only replaces a status that would otherwise read
           as though the meeting were still ahead. */}
       {hasEnded && !isTerminal ? (
-        <Badge tone="neutral">Finished</Badge>
+        <StatusPill tone="neutral">Finished</StatusPill>
       ) : (
         <StatusBadge status={booking.status} />
       )}
@@ -244,8 +267,8 @@ export function BookingDetailPage() {
       <Card>
         <div className={s.detailHead}>
           <StatusBadge status={booking.status} />
-          {hasEnded && <Badge tone="neutral">Finished</Badge>}
-          {inProgress && <Badge tone="warning">In progress</Badge>}
+          {hasEnded && <StatusPill tone="neutral">Finished</StatusPill>}
+          {inProgress && <StatusPill tone="warning">In progress</StatusPill>}
           {booking.seriesId && (
             <Link to={`/series/${booking.seriesId}`} className={s.seriesLink}>
               <Repeat size={12} aria-hidden />

@@ -16,7 +16,7 @@ import { timeInZone } from '@book-meeting-room/shared'
 import { ApiError, api } from '../../api/client.js'
 import { useRooms } from '../../api/hooks.js'
 import {
-  Badge,
+  Avatar,
   Button,
   Card,
   EmptyState,
@@ -26,6 +26,7 @@ import {
   PageHeader,
   Select,
   Skeleton,
+  StatusPill,
   Textarea,
   useToast,
 } from '../../components/ui/index.js'
@@ -104,7 +105,11 @@ export function ApprovalsPage() {
     <>
       <PageHeader
         title="Pending approvals"
-        description="Each request holds its room while it waits, and lapses if nobody responds."
+        description={
+          requests.length > 0
+            ? `${requests.length} waiting. Each request holds its room, and lapses if nobody responds.`
+            : 'Each request holds its room while it waits, and lapses if nobody responds.'
+        }
       />
 
       {/* Lead with what is about to lapse rather than making an admin work it
@@ -138,16 +143,16 @@ export function ApprovalsPage() {
             <Card key={req.id} className={s.approvalCard}>
               <div className={s.approvalHead}>
                 {left !== null && (
-                  <span className={left <= 2 ? s.expiryUrgent : s.expiry}>
+                  <StatusPill tone={left <= 2 ? 'warning' : 'neutral'}>
                     <Clock size={12} aria-hidden />
                     {/* The word, not just the colour, carries the urgency. */}
                     {left <= 0 ? 'lapsing now' : `lapses in ${formatLeft(left)}`}
-                  </span>
+                  </StatusPill>
                 )}
                 {req.isNamedApprover && (
-                  <Badge tone="pending">
+                  <StatusPill tone="pending">
                     <UserCheck size={11} aria-hidden /> yours to decide
-                  </Badge>
+                  </StatusPill>
                 )}
               </div>
 
@@ -170,7 +175,10 @@ export function ApprovalsPage() {
               </p>
 
               <p className={s.approvalMeta}>
-                Asked for by <strong>{req.organizer.fullName}</strong>
+                <Avatar name={req.organizer.fullName} size="sm" />
+                <span>
+                  Asked for by <strong>{req.organizer.fullName}</strong>
+                </span>
               </p>
 
               {req.approvalNote && <blockquote className={s.approvalNote}>{req.approvalNote}</blockquote>}

@@ -22,7 +22,6 @@ import {
   type FreeRoom,
 } from '../../api/hooks.js'
 import {
-  Badge,
   Button,
   Checkbox,
   Chip,
@@ -31,6 +30,7 @@ import {
   Input,
   Modal,
   Select,
+  StatusPill,
   Textarea,
   useToast,
 } from '../ui/index.js'
@@ -602,16 +602,16 @@ function withTime(current: Date, hhmm: string, timeZone: string): Date {
 export function StatusBadge({ status }: { status: string }) {
   switch (status) {
     case 'CONFIRMED':
-      return <Badge tone="success">Confirmed</Badge>
+      return <StatusPill tone="success">Confirmed</StatusPill>
     case 'PENDING_APPROVAL':
-      return <Badge tone="pending">Awaiting approval</Badge>
+      return <StatusPill tone="pending">Awaiting approval</StatusPill>
     case 'CANCELLED':
-      return <Badge tone="neutral">Cancelled</Badge>
+      return <StatusPill tone="neutral">Cancelled</StatusPill>
     case 'REJECTED':
-      return <Badge tone="danger">Rejected</Badge>
+      return <StatusPill tone="danger">Rejected</StatusPill>
     case 'ENDED_EARLY':
-      return <Badge tone="warning">Ended early</Badge>
+      return <StatusPill tone="warning">Ended early</StatusPill>
     default:
-      return <Badge tone="neutral">{status}</Badge>
+      return <StatusPill tone="neutral">{status}</StatusPill>
   }
 }

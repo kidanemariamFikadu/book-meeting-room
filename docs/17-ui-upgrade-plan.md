@@ -147,6 +147,12 @@ Files: `components/booking/BookingDialog.tsx` (565 lines), `booking.module.css`,
   sheet; keep the recurrence and guest tests unchanged.
 
 ### Phase 5: My bookings and Approvals (2–3 d)
+**Status: built** on `feat/ui-phase-5`. Deviations, each for a reason: there is **no Repeating tab**,
+because no endpoint lists a user's series (it would need a backend change), so repeating rows are
+marked with an icon instead; Move / Cancel / Withdraw / Edit series stay on the booking and series
+pages, since a row is a link and a button inside a link is invalid; the **Approvals detail panel is
+not built**, because each card already shows everything the panel would, and the queue's actions and
+e2e are unchanged. `StatusBadge` is now a pill everywhere.
 Files: `pages/BookingsPage.tsx` (519 lines), `SeriesPage.tsx`, `pages/admin/ApprovalsPage.tsx`.
 - My bookings: Upcoming / Past / Repeating tabs, rows grouped by day with a time column, status pill,
   and Move / Cancel / Withdraw / Edit series actions. Empty state with a link to the calendar.
