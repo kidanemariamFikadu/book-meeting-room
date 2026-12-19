@@ -17,7 +17,16 @@
 
 ## 2. Visual language
 
-- **Typography:** one system font stack; three sizes (14 / 16 / 24) plus a 12 px caption.
+- **Typography:** one system font stack; three sizes (14 / 16 / 24) plus a 12 px caption, and a
+  22 px page title (`--text-xl`, added by the [UI upgrade](17-ui-upgrade-plan.md)).
+- **Shape and size:** radii `--radius-md` 10 (controls), `--radius-lg` 14 (cards), `--radius-xl` 16
+  (panels, sheets, dialogs) and `--radius-pill` (chips, status pills, avatars). Every control that can
+  share a row is `--control-height` (42 px; 32 px small), and a phone tap target is at least
+  `--tap-target` (44 px).
+- **Primitives added by the upgrade:** `Chip` (a filter or short choice), `Segmented` (pick one of
+  two or three), `Tabs` (automatic activation, roving tab index), `StatusPill`, `Avatar`. Selected
+  state is always a fill and a heavier weight, never colour alone. Text on `--color-accent-subtle` uses
+  `--color-accent-ink`, because the brand green there is 4.29:1 and fails AA.
 - **Colour:** a neutral grey scale, a brand primary (`#1E8238`) for primary actions and a brand
   secondary (`#F3A712`) used as a fill, plus semantic teal /
   amber / red used only for status. Room colours come from a fixed 10-hue palette chosen for

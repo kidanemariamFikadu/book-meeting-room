@@ -6,7 +6,7 @@
   align-items: center;
   gap: var(--space-2);
   padding: 0 var(--space-4);
-  min-height: 38px;
+  min-height: var(--control-height);
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--color-text);
@@ -26,11 +26,12 @@
   cursor: not-allowed;
 }
 .sm {
-  min-height: 30px;
+  min-height: var(--control-height-sm);
   padding: 0 var(--space-3);
   font-size: var(--text-caption);
 }
 .primary {
+  font-weight: 600;
   color: var(--color-on-fill);
   background: var(--color-accent);
   border-color: var(--color-accent);
@@ -112,7 +113,7 @@
  */
 .input {
   width: 100%;
-  min-height: 40px;
+  min-height: var(--control-height);
   padding: var(--space-2) var(--space-3);
   font: inherit;
   font-size: var(--text-sm);
@@ -152,7 +153,7 @@
 .select {
   appearance: none;
   /* Pinned, not a minimum: a select sizes itself from its options otherwise. */
-  height: 40px;
+  height: var(--control-height);
   padding-right: var(--space-6);
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5 6 6.5l5-5' stroke='%235b6471' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -214,23 +215,28 @@
   border-radius: var(--radius-sm);
   white-space: nowrap;
 }
-.badge_neutral {
+.badge_neutral,
+.pill_neutral {
   background: var(--color-surface-sunken);
   color: var(--color-text-muted);
 }
-.badge_success {
+.badge_success,
+.pill_success {
   background: var(--color-success-subtle);
   color: var(--color-success);
 }
-.badge_warning {
+.badge_warning,
+.pill_warning {
   background: var(--color-warning-subtle);
   color: var(--color-warning);
 }
-.badge_danger {
+.badge_danger,
+.pill_danger {
   background: var(--color-danger-subtle);
   color: var(--color-danger);
 }
-.badge_pending {
+.badge_pending,
+.pill_pending {
   background: var(--color-pending-subtle);
   color: var(--color-pending);
 }
@@ -341,8 +347,8 @@
   overflow: auto;
   background: var(--color-surface-raised);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
 }
 .modalWide {
   max-width: 44rem;
@@ -429,7 +435,7 @@
  */
 .pageTitle {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
   font-weight: 650;
   letter-spacing: -0.015em;
   color: var(--color-accent);
@@ -460,4 +466,157 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+}
+
+/* ---- Chip: a filter or a choice that stays on screen ---- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  transition:
+    background var(--duration-fast),
+    border-color var(--duration-fast);
+}
+.chip:hover:not(:disabled) {
+  background: var(--color-surface-sunken);
+}
+.chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+/* Selected is a fill AND a heavier weight, never colour alone. */
+.chipSelected,
+.chipSelected:hover:not(:disabled) {
+  font-weight: 600;
+  color: var(--color-accent-ink);
+  background: var(--color-accent-subtle);
+  border-color: var(--color-accent);
+}
+/* On a phone a chip is a touch target. */
+.chipTouch {
+  min-height: var(--tap-target);
+  padding: 0 var(--space-4);
+}
+
+/* ---- Segmented control: pick one of two or three ---- */
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-md);
+}
+.segment {
+  min-height: calc(var(--control-height-sm) + 2px);
+  padding: 0 var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: calc(var(--radius-md) - 2px);
+}
+.segment:hover:not(.segmentOn) {
+  color: var(--color-text);
+}
+.segmentOn {
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ---- Status pill: a Badge for a state that is the point of the row ---- */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-3);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1.5;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+/* ---- Avatar: initials, never a photo ---- */
+.avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: var(--text-caption);
+  font-weight: 700;
+  border-radius: var(--radius-pill);
+  user-select: none;
+}
+.avatarSm {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 0.6875rem;
+}
+.avatar_0 {
+  color: var(--color-accent-ink);
+  background: var(--color-accent-subtle);
+}
+.avatar_1 {
+  color: var(--color-secondary-ink);
+  background: var(--color-secondary-subtle);
+}
+.avatar_2 {
+  color: var(--color-pending);
+  background: var(--color-pending-subtle);
+}
+.avatar_3 {
+  color: var(--color-success);
+  background: var(--color-success-subtle);
+}
+
+/* ---- Tabs ---- */
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-border);
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-target);
+  padding: 0 var(--space-4);
+  margin-bottom: -1px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+}
+.tab:hover:not(.tabSelected) {
+  color: var(--color-text);
+}
+.tabSelected {
+  font-weight: 600;
+  color: var(--color-accent-ink);
+  border-bottom-color: var(--color-accent);
+}
+.tabCount {
+  padding: 1px var(--space-2);
+  font-size: var(--text-caption);
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-pill);
+}
+.tabSelected .tabCount {
+  background: var(--color-accent-subtle);
 }
