@@ -199,6 +199,8 @@
   --control-height-sm: 2rem;
   /* The smallest target a finger can hit reliably (NFR-5). */
   --tap-target: 2.75rem;
+  /* The phone's bottom tab bar. Toasts and page padding clear it. */
+  --tabbar-size: 4.5rem;
 
   --shadow-sm: 0 1px 2px rgb(16 22 31 / 8%);
   --shadow-md: 0 4px 12px rgb(16 22 31 / 10%);

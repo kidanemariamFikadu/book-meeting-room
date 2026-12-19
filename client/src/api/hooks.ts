@@ -778,3 +778,22 @@ export function useCancelOccurrence() {
     },
   })
 }
+
+/**
+ * How many bookings are waiting for this admin to decide, for the navigation
+ * badge.
+ *
+ * Shares the Approvals page's cache entry (same key, same request), so the
+ * badge and the queue cannot disagree and opening the page costs nothing
+ * extra. Polled gently, so an admin who leaves the app open still sees a new
+ * request arrive. Only runs for admins: the endpoint refuses anyone else.
+ */
+export function usePendingApprovalCount(enabled: boolean) {
+  return useQuery({
+    queryKey: ['approvals'],
+    queryFn: () => api.get<{ data: unknown[] }>('/approvals').then(r => r.data),
+    enabled,
+    refetchInterval: 60_000,
+    select: queue => queue.length,
+  })
+}

@@ -39,6 +39,7 @@ import {
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 
+import { usePendingApprovalCount } from '../../api/hooks.js'
 import { useAuth, usePermissions } from '../../auth/AuthProvider.js'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
 import { useLocationScope } from '../../hooks/useLocationScope.js'
@@ -52,6 +53,8 @@ export function AppShell() {
   const [navOpen, setNavOpen] = useState(false)
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  // Admins only: the endpoint refuses anyone else, and so does the nav.
+  const pending = usePendingApprovalCount(perms.isAdmin).data ?? 0
 
   // "<Organization> - Book Meeting", from the session rather than the bundle.
   useDocumentTitle(user?.organization.name)
@@ -80,7 +83,9 @@ export function AppShell() {
       <aside className={navOpen ? `${s.sidebar} ${s.sidebarOpen}` : s.sidebar}>
         <div className={s.sidebarBrand}>
           <button className={s.brand} onClick={() => navigate('/')}>
-            <Building2 size={20} aria-hidden />
+            <span className={s.brandMark}>
+              <Building2 size={18} aria-hidden />
+            </span>
             <span className={s.brandName}>{user.organization.name}</span>
           </button>
           {/* Only reachable while the drawer is open, which is phone-only. */}
@@ -118,6 +123,7 @@ export function AppShell() {
                 to="/admin/approvals"
                 label="Approvals"
                 icon={<ClipboardCheck size={17} aria-hidden />}
+                badge={pending}
               />
               {perms.isOwner && (
                 <NavItem
@@ -179,7 +185,81 @@ export function AppShell() {
           </Suspense>
         </main>
       </div>
+
+      {/*
+        Phone navigation: the four places people actually go, one thumb away.
+        The drawer stays for everything else (admin screens, location). Hidden
+        above 900px, where the sidebar is always on screen. Named "Quick links"
+        so the sidebar remains the only landmark called "Main".
+      */}
+      <nav className={s.tabbar} aria-label="Quick links">
+        <TabLink
+          to="/"
+          label="Calendar"
+          icon={<CalendarDays size={22} aria-hidden />}
+          alsoMatches={['/calendar']}
+        />
+        <TabLink to="/bookings" label="Bookings" icon={<CalendarRange size={22} aria-hidden />} />
+        {perms.isAdmin && (
+          <TabLink
+            to="/admin/approvals"
+            label="Approvals"
+            icon={<ClipboardCheck size={22} aria-hidden />}
+            badge={pending}
+          />
+        )}
+        <TabLink to="/account" label="Account" icon={<User size={22} aria-hidden />} />
+      </nav>
     </div>
+  )
+}
+
+/** True when `pathname` is `prefix` or beneath it. */
+function isUnder(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`)
+}
+
+/** A count for the nav: nothing at zero, and words for a screen reader. */
+function CountBadge({ count, className }: { count: number; className?: string }) {
+  if (count <= 0) return null
+  return (
+    <span className={className}>
+      <span aria-hidden>{count > 99 ? '99+' : count}</span>
+      <span className="visually-hidden"> {count} pending</span>
+    </span>
+  )
+}
+
+/** One bottom tab on a phone. Current page is marked by a bar AND colour AND aria-current. */
+function TabLink({
+  to,
+  label,
+  icon,
+  alsoMatches = [],
+  badge = 0,
+}: {
+  to: string
+  label: string
+  icon: ReactNode
+  alsoMatches?: string[]
+  badge?: number
+}) {
+  const { pathname } = useLocation()
+  const extra = alsoMatches.some(prefix => isUnder(pathname, prefix))
+
+  return (
+    <NavLink
+      to={to}
+      end={to === '/'}
+      className={({ isActive }) => (isActive || extra ? `${s.tab} ${s.tabActive}` : s.tab)}
+      aria-current={extra ? 'page' : undefined}
+    >
+      <span className={s.tabIcon}>
+        {icon}
+        <CountBadge count={badge} className={s.tabBadge} />
+      </span>
+      <span>{label}</span>
+    </NavLink>
   )
 }
 
@@ -195,17 +275,18 @@ function NavItem({
   label,
   icon,
   alsoMatches = [],
+  badge = 0,
 }: {
   to: string
   label: string
   icon: ReactNode
   /** Extra path prefixes that should also mark this item as current. */
   alsoMatches?: string[]
+  /** A pending count, shown at the end of the row when above zero. */
+  badge?: number
 }) {
   const { pathname } = useLocation()
-  const matchedElsewhere = alsoMatches.some(
-    prefix => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  )
+  const matchedElsewhere = alsoMatches.some(prefix => isUnder(pathname, prefix))
 
   return (
     <NavLink
@@ -218,6 +299,7 @@ function NavItem({
     >
       <span className={s.navIcon}>{icon}</span>
       <span>{label}</span>
+      <CountBadge count={badge} className={s.navBadge} />
     </NavLink>
   )
 }

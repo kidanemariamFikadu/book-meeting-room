@@ -400,6 +400,12 @@
   gap: var(--space-2);
   max-width: calc(100vw - 32px);
 }
+/* On a phone the tab bar sits along the bottom edge; a toast rises above it. */
+@media (max-width: 900px) {
+  .toastWrap {
+    bottom: calc(var(--tabbar-size) + var(--space-4));
+  }
+}
 .toast {
   display: flex;
   gap: var(--space-2);

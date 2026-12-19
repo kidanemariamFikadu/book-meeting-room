@@ -88,6 +88,11 @@ Files: `styles/tokens.css`, `components/ui/ui.module.css`, `components/ui/index.
   Phase 0 screenshots.
 
 ### Phase 2: app shell and navigation (2 d)
+
+> **Built, with one deviation.** The user card was **not** moved to the bottom of the sidebar. The
+> account menu stays in the top bar: on a phone the sidebar is an off-screen drawer, and the test
+> helper and real users both need the account menu reachable without opening it. Everything else
+> below shipped. The Approvals count (not in the original list) was added because the sample showed it.
 Files: `components/layout/AppShell.tsx`, `AppShell.module.css`.
 - Sidebar: brand mark, rounded active pill, grouped "Admin" heading, user card pinned at the bottom.
   Keep it dark in both themes (existing rule).

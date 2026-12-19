@@ -20,7 +20,17 @@
 }
 
 /* ---- Tables ---- */
+/*
+ * `position: relative` is what makes the horizontal scroll contain EVERYTHING
+ * inside it. Screen-reader-only text in a table cell is `position: absolute`;
+ * with a static wrapper its containing block is the page, so it was neither
+ * clipped nor scrolled with the table, and a cell far to the right widened the
+ * whole document (659 to 701 px of scroll on a 412 px phone). The browser then
+ * zoomed the page out. The old overflow test measured before the table had
+ * rendered, so it never saw it.
+ */
 .tableWrap {
+  position: relative;
   overflow-x: auto;
   background: var(--color-surface);
   border: 1px solid var(--color-border);

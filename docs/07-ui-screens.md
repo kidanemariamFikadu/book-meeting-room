@@ -47,6 +47,17 @@
 The location switcher is present on every screen and shows each site's current local time —
 see [14 §7](14-multi-location.md#7-user-interface).
 
+**On a phone (900 px and below)** the sidebar becomes a drawer opened from the top bar, and a
+**bottom tab bar** (landmark "Quick links") carries the places people actually go: Calendar,
+Bookings, Approvals (admins only) and Account. The current tab is marked by a bar across its top
+edge, a darker label and `aria-current`, never colour alone. Each tab is at least 72 px tall.
+Page content and toasts clear the bar (`--tabbar-size`). The sidebar remains the only landmark
+named "Main".
+
+**Pending count.** For admins, the Approvals entry (sidebar and tab) shows how many requests are
+waiting, as an amber fill with dark text. The count shares the Approvals page's query cache and is
+refreshed every minute; at zero nothing is drawn. Screen readers hear "Approvals 3 pending".
+
 `Admin ▾` appears only for `ADMIN` and `OWNER` and contains: Rooms, All bookings, Users
 (owner), Settings (owner), Email log, Audit log. On mobile the bar collapses to a hamburger,
 with "Find a room" promoted to a floating action button.
