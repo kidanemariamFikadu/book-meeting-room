@@ -53,6 +53,12 @@ apiRouter.get('/', (_req, res) => {
   })
 })
 
+// What the sign-in page may know before anyone is authenticated. Deliberately
+// tiny: a name the operator chose to display, and nothing read from the database.
+apiRouter.get('/public', (_req, res) => {
+  res.json({ organizationName: config.ORG_NAME || null })
+})
+
 apiRouter.use('/auth', authRouter)
 /*
  * BEFORE /users, because Express matches mounts in order and the users

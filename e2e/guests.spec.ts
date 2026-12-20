@@ -24,12 +24,11 @@ async function openGuests(page: import('@playwright/test').Page, title: string) 
   await goToDate(page, DAY)
   const row = page.getByRole('grid').first()
   const box = await row.boundingBox()
-  await row.click({ position: { x: box!.width * 0.4, y: box!.height / 2 } })
+  await row.click({ position: { x: box!.width / 2, y: box!.height * 0.4 } })
 
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
   await dialog.getByLabel('Title').fill(title)
-  await dialog.getByRole('button', { name: /attendees, description/i }).click()
   return dialog
 }
 
@@ -106,7 +105,7 @@ test.describe('guests', () => {
     await box.fill('sam@partner.example')
     await box.press('Enter')
 
-    await dialog.getByRole('button', { name: /^Book room$/ }).click()
+    await dialog.getByRole('button', { name: /^Confirm booking$/ }).click()
     await expect(page.getByRole('heading', { name: 'Partner review' })).toBeVisible()
 
     // One message per recipient, never a shared BCC (BR-N2).

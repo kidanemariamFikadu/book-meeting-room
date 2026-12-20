@@ -48,7 +48,7 @@ export default defineConfig({
       'server/tests/**/*.test.ts',
       'shared/tests/**/*.test.ts',
       // The design tokens are a contract too: see client/tests/tokens.test.ts.
-      'client/tests/**/*.test.ts',
+      'client/tests/**/*.test.{ts,tsx}',
     ],
     setupFiles: ['server/tests/setup.ts'],
     testTimeout: 30_000,

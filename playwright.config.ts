@@ -82,6 +82,7 @@ export default defineConfig({
       LOG_LEVEL: 'warn',
       // The workers would otherwise race the tests for the same rows.
       WORKERS_ENABLED: 'false',
+      ORG_NAME: 'Acme Corp',
       TZ: 'UTC',
     },
   },

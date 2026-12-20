@@ -17,7 +17,16 @@
 
 ## 2. Visual language
 
-- **Typography:** one system font stack; three sizes (14 / 16 / 24) plus a 12 px caption.
+- **Typography:** one system font stack; three sizes (14 / 16 / 24) plus a 12 px caption, and a
+  22 px page title (`--text-xl`, added by the [UI upgrade](17-ui-upgrade-plan.md)).
+- **Shape and size:** radii `--radius-md` 10 (controls), `--radius-lg` 14 (cards), `--radius-xl` 16
+  (panels, sheets, dialogs) and `--radius-pill` (chips, status pills, avatars). Every control that can
+  share a row is `--control-height` (42 px; 32 px small), and a phone tap target is at least
+  `--tap-target` (44 px).
+- **Primitives added by the upgrade:** `Chip` (a filter or short choice), `Segmented` (pick one of
+  two or three), `Tabs` (automatic activation, roving tab index), `StatusPill`, `Avatar`. Selected
+  state is always a fill and a heavier weight, never colour alone. Text on `--color-accent-subtle` uses
+  `--color-accent-ink`, because the brand green there is 4.29:1 and fails AA.
 - **Colour:** a neutral grey scale, a brand primary (`#1E8238`) for primary actions and a brand
   secondary (`#F3A712`) used as a fill, plus semantic teal /
   amber / red used only for status. Room colours come from a fixed 10-hue palette chosen for
@@ -37,6 +46,17 @@
 
 The location switcher is present on every screen and shows each site's current local time —
 see [14 §7](14-multi-location.md#7-user-interface).
+
+**On a phone (900 px and below)** the sidebar becomes a drawer opened from the top bar, and a
+**bottom tab bar** (landmark "Quick links") carries the places people actually go: Calendar,
+Bookings, Approvals (admins only) and Account. The current tab is marked by a bar across its top
+edge, a darker label and `aria-current`, never colour alone. Each tab is at least 72 px tall.
+Page content and toasts clear the bar (`--tabbar-size`). The sidebar remains the only landmark
+named "Main".
+
+**Pending count.** For admins, the Approvals entry (sidebar and tab) shows how many requests are
+waiting, as an amber fill with dark text. The count shares the Approvals page's query cache and is
+refreshed every minute; at zero nothing is drawn. Screen readers hear "Approvals 3 pending".
 
 `Admin ▾` appears only for `ADMIN` and `OWNER` and contains: Rooms, All bookings, Users
 (owner), Settings (owner), Email log, Audit log. On mobile the bar collapses to a hamburger,
@@ -128,6 +148,14 @@ forever. Getting that default right saves a great many accidental series-wide ch
 
 ## 5. Key screens in detail
 
+### S-01 — Sign in (and its sibling screens)
+
+Sign in, forgot password, reset password and accept invitation share one layout. At 900px and wider
+it is split: a brand panel on the left (product name, a one-line pitch and three plain claims) and
+the form on the right, inside a `main` landmark. Below 900px the pitch is dropped and the brand
+becomes a bar above the form. The product name is a single element in both layouts, so it is on
+the page once. The panel is the accent colour with `--color-on-fill` text, so it follows the theme.
+
 ### S-05 — Day calendar
 
 The default landing page and the most-used screen in the system.
@@ -156,7 +184,15 @@ Behaviour:
   default-length slot. A **drag** across empty space selects a custom range.
 - Hovering a booking shows title, organizer, time and attendee count. Private bookings the
   viewer may not see show only "Busy" (BR-P3).
-- A **now line** marks the current time and the page auto-advances it.
+- A **now line** marks the current time, carries it as an amber label, and advances itself.
+- Each room header gives seats, floor and feature names as words, and, on today's grid only, a
+  status pill: "Free now", "Free until 14:00", "In use until 11:30", "Opens at 08:00", "Closed
+  for today". Computed in the browser from the day's bookings and closures.
+- **Filter chips** above the grid narrow the rows: "Free now" (today only), "6+ people", and one
+  per room feature in use. They are client-side; "Clear filters" resets them, and a filter that
+  matches nothing says so. The booking dialog still lists every room.
+- A **pending-approval** booking is drawn with a dashed outline and a clock icon, and its
+  accessible name ends "awaiting approval", so it never relies on colour.
 - Admins see a small "⋯" on every booking with Move and Cancel.
 - **Keyboard:** arrow keys move a cursor cell by cell, `Enter` starts a booking at the cursor,
   `Shift+Arrow` extends the selection, `Escape` cancels. Each cell is a real focusable element
@@ -200,16 +236,28 @@ consume the boardroom. "Book" goes straight to a pre-filled confirmation, one cl
 │  Title*        [ Design review                     ] │
 │  Room*         [ Boardroom (14 seats) ▾            ] │
 │  Date*         [ Tue 4 Nov 2026 ]                    │
-│  From*  [09:00]  To* [10:00]   (1 hour)              │
+│  Length  (30 min) (1 hour) (1.5 hours) (2 hours) (Custom) │
+│  From*  [09:00]  To* [10:00]   (60 minutes)          │
 │                                                      │
 │  ✓ Boardroom is free at this time                    │
+│  No approval needed. Confirmed straight away.        │
 │                                                      │
 │  ▸ Add attendees, description and options            │
 │                                                      │
-│                        [ Cancel ]  [ Book room ]     │
+│                    [ Cancel ]  [ Confirm booking ]   │
 └──────────────────────────────────────────────────────┘
 ```
 
+- **Where it appears.** On a desktop-width screen the form is a **side panel** beside the
+  calendar (a non-modal `role="dialog"`, same name "New booking"): the calendar stays usable,
+  choosing another slot retargets the panel and keeps what was typed, Escape closes it and focus
+  returns to where it was. At phone width (900px and below) it is a **modal bottom sheet**, with
+  a 44px Close button and the action pinned under the scrolling form; the handle is decoration.
+- The length chips set the end time in one tap. "Custom" is selected when the times make some other
+  length, and focuses the end-time field; any valid length stays reachable.
+- The approval note is always shown and follows the room currently selected: "No approval
+  needed" or "This room needs approval. It stays pending until approved". The button reads
+  **Confirm booking**, or **Request booking** for a room that needs approval.
 - The availability line updates live as the fields change, before submission — most conflicts
   are prevented rather than reported.
 - The collapsed section holds attendees (a combo box over the staff directory that also accepts
@@ -232,6 +280,20 @@ consume the boardroom. "Book" goes straight to a pre-filled confirmation, one cl
 ```
 
 Every suggestion is a one-click rebooking. The user never retypes anything.
+
+### S-09 — My bookings
+
+A list, not a table. The tabs choose whose bookings ("Organized by me", "I am invited"; arrow keys
+move between them). Below, **Upcoming** and **Past** are each grouped under a heading per day
+("Today", "Tomorrow", "Thursday 8 January"), and every row is a link to the booking: start and end
+time in a fixed column, the room, and the status as a pill. The day is the day in the *room's* zone.
+A repeating meeting carries a repeat icon (with a text alternative). Move, Cancel and Edit series
+live on the booking and series pages, not in the row, because a row is itself a link.
+
+The **approval queue** (S-29) shows each request as a card: how long until it lapses (a pill with
+the words, warning-toned inside two hours), "yours to decide" when the admin was named, the
+requester with their initials, and Approve / Approve in another room / Reject. Rejecting still
+requires a reason of 3 to 500 characters (BR-A4); approving needs none.
 
 ### S-08 — Booking detail
 
@@ -579,3 +641,10 @@ someone standing in front of it.
 | T-204 | Any mutating request under `/display` | 404 — the routes do not exist |
 | T-205 | Page refresh behaviour | `meta refresh` present and correct; content updates without scripting |
 | T-206 | Contrast and type size | Passes AA at viewing distance; axe clean |
+
+## UI upgrade note
+
+The calendar is now **rooms as columns, time running down** (see `docs/17-ui-upgrade-plan.md` §9).
+The ASCII sketch in S-05 shows the earlier horizontal timeline. Keyboard: Up/Down move through time,
+Left/Right switch room, Home/End jump to the first/last slot, Shift+Up/Down extend, Enter books,
+Escape cancels. On phones one room is shown at a time, chosen from chips.

@@ -1,59 +1,70 @@
 /*
- * The calendar grid.
+ * The calendar grid, as designed: rooms are COLUMNS and time runs DOWN.
  *
- * Two columns: a sticky room label and a proportional time track. Bookings are
- * absolutely positioned within the track as a percentage of the day, so the
- * layout is resolution-independent and needs no per-slot DOM.
+ * One CSS grid. Row 1 holds the room headers, row 2 the hour axis and one
+ * track per room. Bookings are absolutely positioned inside their track, as a
+ * percentage of the day, so the layout is resolution-independent and needs no
+ * per-slot DOM. With many rooms the grid scrolls sideways inside its card.
  */
 
 .wrapper {
-  --room-col: 11rem;
-  /*
-   * Taller rows. At 46px a booking block had room for its title or its
-   * organizer, not both, and four rooms left most of a 900px screen empty
-   * below the grid. 62px is still compact enough that a dozen rooms fit
-   * without scrolling.
-   */
-  --row-height: 62px;
+  --axis-col: 3.5rem;
+  --min-col: 9.5rem;
+  --hour-px: 56px;
+  min-width: 0;
+}
+
+/* The phone layout: one room, full width, a little more room per hour. */
+.wrapperSingle {
+  --hour-px: 64px;
+  --axis-col: 3.25rem;
 }
 
 .scroller {
   overflow-x: auto;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+}
+
+.wrapperSingle .scroller {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .grid {
+  --line: color-mix(in srgb, var(--color-border) 55%, transparent);
+  --hour-offset: calc(var(--hour-fraction, 0) * var(--hour-px));
   display: grid;
-  /*
-   * A floor of 60rem for the day, not 42rem.
-   *
-   * The track compresses to fit, and at 42rem a twelve-hour day gave about
-   * 55px per hour — so an hour-long meeting had room for three or four
-   * characters of its title and a half-hour one had none. The sidebar took
-   * another 250px of width and turned "barely legible" into "blank". The
-   * grid already scrolls horizontally; it should use that rather than
-   * squeeze until nothing can be read.
-   */
-  grid-template-columns: var(--room-col) minmax(60rem, 1fr);
+  grid-template-columns: var(--axis-col) repeat(var(--rooms), minmax(var(--min-col), 1fr));
+  grid-template-rows: auto calc(var(--hours) * var(--hour-px));
   position: relative;
-  min-width: max-content;
 }
 
-/* ---- Time axis ---- */
+.wrapperSingle .grid {
+  grid-template-columns: var(--axis-col) minmax(0, 1fr);
+  grid-template-rows: calc(var(--hours) * var(--hour-px));
+}
+
+/* ---- Room headers ---- */
 .axisCorner {
   position: sticky;
   left: 0;
-  z-index: var(--z-grid-axis);
+  z-index: var(--z-grid-sticky);
+  grid-column: 1;
+  grid-row: 1;
   display: flex;
-  align-items: center;
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-surface-sunken);
+  align-items: flex-end;
+  padding: 0 var(--space-2) var(--space-2);
+  background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
 }
 
 .zoneLabel {
+  margin-left: auto;
   font-family: var(--font-mono);
   font-size: 0.625rem;
   font-weight: 600;
@@ -61,72 +72,58 @@
   color: var(--color-text-subtle);
 }
 
-.axis {
-  position: relative;
-  height: 30px;
-  background: var(--color-surface-sunken);
-  border-bottom: 1px solid var(--color-border);
-}
-
-/*
- * Hour labels sit to the RIGHT of their gridline, not centred on it.
- *
- * Centring meant the first label was half-hidden behind the sticky room
- * column — the grid opened reading ":00", which is not a time. Left-aligning
- * costs a little precision at a glance and gains a readable first hour, and
- * the gridline itself still marks the exact position.
- */
-.axisMark {
-  position: absolute;
-  top: 8px;
-  padding-left: 3px;
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  color: var(--color-text-subtle);
-  white-space: nowrap;
-}
-
-/* ---- Room column ---- */
-.roomCell {
-  position: sticky;
-  left: 0;
-  z-index: var(--z-grid-sticky);
+.roomHeader {
   display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  height: var(--row-height);
-  padding: 0 var(--space-3);
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 14px 12px;
   background: var(--color-surface);
-  border-top: 1px solid var(--color-border);
-  border-right: 1px solid var(--color-border);
-}
-
-.roomSwatch {
-  width: 9px;
-  height: 9px;
-  flex: none;
-  border-radius: 2px;
+  border-bottom: 1px solid var(--color-border);
+  border-left: 1px solid var(--line);
 }
 
 .roomName {
-  flex: 1;
-  font-size: var(--text-sm);
-  font-weight: 550;
+  max-width: 100%;
   overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .roomMeta {
+  max-width: 100%;
+  margin-bottom: 6px;
+  overflow: hidden;
   font-size: var(--text-caption);
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* ---- Time track ---- */
+/* ---- Hour axis ---- */
+.axis {
+  position: sticky;
+  left: 0;
+  /* Above the corner, so the first hour label can sit over its edge. */
+  z-index: var(--z-grid-axis);
+  grid-column: 1;
+  background: var(--color-surface);
+}
+
+.axisMark {
+  position: absolute;
+  right: 10px;
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+  transform: translateY(-50%);
+}
+
+/* ---- Time tracks ---- */
 .track {
   position: relative;
-  height: var(--row-height);
-  border-top: 1px solid var(--color-border);
   /* Unbookable time is the default state; bookable windows are painted over
      it, so a closed period reads as unavailable rather than simply empty. */
   background: repeating-linear-gradient(
@@ -136,7 +133,8 @@
     transparent 5px,
     transparent 10px
   );
-  touch-action: pan-y;
+  border-left: 1px solid var(--line);
+  touch-action: manipulation;
   cursor: cell;
 }
 
@@ -147,86 +145,82 @@
 
 .bookable {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  right: 0;
+  left: 0;
   background: var(--color-surface);
 }
 
-.slotLine {
+/* Hour lines, over the shading. Anchored to the first whole hour. */
+.track::after {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: var(--color-border);
-  opacity: 0.4;
+  inset: 0;
+  content: '';
   pointer-events: none;
+  background-image: linear-gradient(to bottom, var(--line) 0 1px, transparent 1px);
+  background-position: 0 var(--hour-offset, 0);
+  background-size: 100% var(--hour-px);
 }
 
 /* ---- Blocks ---- */
 .booking,
-.closure {
+.closure,
+.draft {
   position: absolute;
-  top: 3px;
-  bottom: 3px;
+  right: 6px;
+  left: 6px;
   display: flex;
-  align-items: center;
-  padding: 0 var(--space-2);
+  flex-direction: column;
+  gap: 1px;
+  min-height: 22px;
+  padding: 6px 10px;
   overflow: hidden;
   font: inherit;
   text-align: left;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
 }
 
+/* A booking is tinted with its room's colour, and its ink is a mix of that
+   colour and the text colour, so the contrast holds in both themes. */
 .booking {
-  background: var(--color-surface-sunken);
-  border: 1px solid var(--color-border-strong);
-  /* A left bar gives a second, non-colour cue to status (NFR-5). */
-  border-left: 3px solid var(--color-text-subtle);
-  color: var(--color-text);
+  --ink: color-mix(in srgb, var(--room) 45%, var(--color-text));
+  z-index: 1;
+  color: var(--ink);
   cursor: pointer;
+  background: color-mix(in srgb, var(--room) 14%, var(--color-surface));
+  border: none;
 }
 
 .booking:hover {
-  background: var(--color-surface-raised);
   box-shadow: var(--shadow-sm);
 }
 
 .bookingMine {
+  --ink: var(--color-accent-ink);
   background: var(--color-accent-subtle);
-  border-color: var(--color-accent);
-  border-left-color: var(--color-accent);
+  border: 2px solid var(--color-accent);
 }
 
+/* Awaiting approval: an outline instead of a fill, and a clock in the title. */
 .bookingPending {
-  background: var(--color-pending-subtle);
-  border-left-color: var(--color-pending);
-  border-style: dashed;
+  --ink: var(--color-text);
+  background: var(--color-surface);
+  border: 1.5px dashed var(--color-pending);
 }
 
 /*
- * A meeting that has ended.
- *
- * Receded rather than hidden: the room WAS occupied, and a day that erased
- * its own past would make the grid useless for "who had the boardroom this
- * morning". Last in the file so it wins over the mine/pending variants —
- * once a meeting is over, that it was yours matters less than that it is
- * done.
- *
- * Opacity alone would be colour-as-meaning, so the accessible name says
- * "finished" too (NFR-5).
+ * A meeting that has ended: receded, not hidden (the room WAS occupied), and
+ * the accessible name says "finished" so it is not opacity alone (NFR-5).
  */
 .bookingPast {
+  --ink: var(--color-text-muted);
   background: var(--color-surface-sunken);
-  border-color: var(--color-border);
-  border-left-color: var(--color-border-strong);
-  border-style: solid;
-  opacity: 0.7;
-}
-.bookingPast .blockLabel {
-  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  opacity: 0.75;
 }
 
 .closure {
+  z-index: 1;
+  color: var(--color-danger);
   background: repeating-linear-gradient(
     45deg,
     var(--color-danger-subtle),
@@ -235,74 +229,98 @@
     transparent 12px
   );
   border: 1px solid var(--color-danger);
-  color: var(--color-danger);
 }
 
-.blockLabel {
+/* The slot being booked right now. */
+.draft {
+  z-index: 2;
+  color: var(--color-accent-ink);
+  pointer-events: none;
+  background: var(--color-accent-subtle);
+  border: 2px solid var(--color-accent);
+}
+
+.blockTitle {
   display: flex;
-  gap: var(--space-2);
-  align-items: baseline;
-  font-size: var(--text-caption);
-  font-weight: 550;
+  gap: var(--space-1);
+  align-items: center;
   overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.blockOrganizer {
-  font-weight: 400;
-  opacity: 0.75;
+.blockMeta {
+  overflow: hidden;
+  font-size: var(--text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pendingIcon {
+  flex: none;
+}
+
+/* A quarter-hour booking is shorter than its own text: keep it to one line. */
+.bookingCompact {
+  padding-top: 2px;
+  padding-bottom: 2px;
+  justify-content: center;
 }
 
 /* ---- Selection and cursor ---- */
 .selection {
   position: absolute;
-  top: 2px;
-  bottom: 2px;
+  right: 4px;
+  left: 4px;
+  pointer-events: none;
   background: color-mix(in srgb, var(--color-accent) 22%, transparent);
   border: 1px solid var(--color-accent);
   border-radius: var(--radius-sm);
-  pointer-events: none;
 }
 
 .cursor {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  border-left: 2px solid var(--color-accent);
+  right: 0;
+  left: 0;
   pointer-events: none;
+  border-top: 2px solid var(--color-accent);
 }
 
 /* ---- Now line ---- */
 
 /*
- * The secondary brand colour, not danger red.
- *
- * "It is twenty past eleven" is not an error, and a red line down the middle
- * of the grid reads as one — the same colour the app uses for a failed
- * booking and a destructive button. Amber carries the meaning the line
- * actually has: this is the present moment, mind the gap.
+ * The secondary brand colour, not danger red: "it is twenty past eleven" is
+ * not an error. The time sits on the line in the axis column, dark ink on the
+ * amber fill, never amber text (tokens.css explains the contrast).
  */
-.nowLine {
-  position: absolute;
-  top: 30px;
-  bottom: 0;
-  width: 2px;
-  background: var(--color-secondary);
-  pointer-events: none;
+.nowLayer {
+  position: relative;
   z-index: var(--z-grid-now);
+  grid-column: 1 / -1;
+  pointer-events: none;
 }
 
-.nowDot {
+.nowLine {
   position: absolute;
-  top: -4px;
-  left: -3px;
-  width: 8px;
-  height: 8px;
+  right: 0;
+  left: var(--axis-col);
+  border-top: 2px solid var(--color-secondary);
+}
+
+.nowTag {
+  position: absolute;
+  top: -11px;
+  left: calc(-1 * var(--axis-col) + 4px);
+  padding: 1px 6px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--color-secondary-on);
+  white-space: nowrap;
   background: var(--color-secondary);
-  border-radius: 50%;
-  /* A ring, so the dot stays visible where it crosses a booking block. */
-  box-shadow: 0 0 0 2px var(--color-surface);
+  border-radius: var(--radius-sm);
 }
 
 /* ---- Legend ---- */
@@ -338,7 +356,7 @@
 }
 
 .legendPending {
-  background: var(--color-pending-subtle);
+  background: var(--color-surface);
   border-style: dashed;
   border-color: var(--color-pending);
 }
@@ -348,9 +366,8 @@
   border-color: var(--color-danger);
 }
 
-/* Matches .bookingPast, so the legend explains what is actually drawn. */
 .legendPast {
   background: var(--color-surface-sunken);
   border-color: var(--color-border-strong);
-  opacity: 0.7;
+  opacity: 0.75;
 }

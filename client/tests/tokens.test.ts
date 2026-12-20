@@ -90,3 +90,42 @@ describe('design tokens', () => {
     expect(css).not.toContain(":root:not([data-theme='light'])")
   })
 })
+
+/*
+ * A primitive that reads a token nobody defined silently falls back to the
+ * property's initial value: a transparent border, a zero radius. Nothing
+ * fails; it just looks wrong in one theme. So every `var(--name)` in the
+ * primitives' stylesheet must name a token that exists.
+ */
+describe('the UI primitives stylesheet', () => {
+  const primitives = readFileSync(
+    path.resolve(here, '../src/components/ui/ui.module.css'),
+    'utf8',
+  )
+
+  it('uses only tokens that tokens.css defines', () => {
+    const used = new Set([...primitives.matchAll(/var\((--[a-z0-9-]+)/g)].map(m => m[1]!))
+    const undefinedTokens = [...used].filter(t => !light.has(t))
+    expect(undefinedTokens.join('\n'), 'var() names with no definition').toBe('')
+  })
+})
+
+describe('sizing tokens', () => {
+  it('defines the control height, tap target and radii the primitives rely on', () => {
+    for (const t of [
+      '--control-height',
+      '--control-height-sm',
+      '--tap-target',
+      '--radius-xl',
+      '--radius-pill',
+      '--text-xl',
+    ]) {
+      expect(light.has(t), `${t} missing from :root`).toBe(true)
+    }
+  })
+
+  it('keeps the tap target at least 44px, the floor the mobile suite asserts', () => {
+    const m = css.match(/--tap-target:\s*([\d.]+)rem/)
+    expect(Number(m?.[1]) * 16).toBeGreaterThanOrEqual(44)
+  })
+})

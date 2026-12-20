@@ -67,7 +67,7 @@ The calendar is the home screen. Each row is a room, and time runs left to right
    several slots to book a longer meeting.
 2. Give it a **title**. This is what colleagues see on the calendar, so "Interviews" is kinder
    than "Interview — J. Smith".
-3. Check the times, then **Book room**.
+3. Check the times, then **Confirm booking** (or **Request booking**, for a room that needs approval).
 
 A few things worth knowing:
 

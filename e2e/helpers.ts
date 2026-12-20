@@ -31,7 +31,7 @@ export async function goToDate(page: Page, date: string): Promise<void> {
  */
 export async function clickSlot(page: Page, roomRow: Locator, fraction: number): Promise<void> {
   const box = await roomRow.boundingBox()
-  expect(box, 'the room row should be visible').not.toBeNull()
+  expect(box, 'the room column should be visible').not.toBeNull()
 
   /*
    * Clicked by a position RELATIVE to the element, not by absolute mouse
@@ -42,8 +42,9 @@ export async function clickSlot(page: Page, roomRow: Locator, fraction: number):
    * landed on the first slot, which is the padded hour before the room opens.
    * Element-relative positions make Playwright scroll first.
    */
+  // Time runs DOWN a room's column, so the fraction is a height, and the click is mid-column.
   await roomRow.click({
-    position: { x: box!.width * fraction, y: box!.height / 2 },
+    position: { x: box!.width / 2, y: box!.height * fraction },
   })
   await expect(page.getByRole('dialog')).toBeVisible()
 }
@@ -62,16 +63,25 @@ export async function bookSlot(
 
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Title').fill(title)
-  await dialog.getByRole('button', { name: /^Book room$/ }).click()
+  await dialog.getByRole('button', { name: /^Confirm booking$/ }).click()
 
   /*
    * Waits for the booking's own page before returning.
    *
-   * Clicking "Book room" navigates, and without this the helper returned
+   * Clicking "Confirm booking" navigates, and without this the helper returned
    * while the calendar was still on screen. Callers that then captured
    * `page.url()` got the calendar's URL, and the failure surfaced much later
    * as a missing button on a page they thought was the booking.
    */
   await page.waitForURL(/\/bookings\/[0-9a-f-]{36}/)
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
+}
+
+/** Type a start time. The time fields sit behind "Change room or time" until needed. */
+export async function setWhen(dialog: Locator, value: string) {
+  const when = dialog.getByLabel('When')
+  if (!(await when.isVisible())) {
+    await dialog.getByRole('button', { name: 'Change room or time' }).click()
+  }
+  await when.fill(value)
 }

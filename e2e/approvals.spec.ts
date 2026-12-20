@@ -27,7 +27,7 @@ async function requestApproval(page: import('@playwright/test').Page, title: str
   const row = page.getByRole('grid', { name: /^Boardroom,/ }).first()
   const box = await row.boundingBox()
   expect(box, 'the Boardroom row should be on the grid').not.toBeNull()
-  await row.click({ position: { x: box!.width * 0.45, y: box!.height / 2 } })
+  await row.click({ position: { x: box!.width / 2, y: box!.height * 0.45 } })
 
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
@@ -35,7 +35,7 @@ async function requestApproval(page: import('@playwright/test').Page, title: str
   await expect(dialog.getByText(/needs approval/i)).toBeVisible()
 
   await dialog.getByLabel('Title').fill(title)
-  await dialog.getByRole('button', { name: /^(Book room|Request)/ }).click()
+  await dialog.getByRole('button', { name: /^(Confirm booking|Request booking)/ }).click()
 
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
 }
@@ -48,7 +48,7 @@ test.describe('the approval queue', () => {
     await signIn(page, ACCOUNTS.admin)
     await page.goto('/admin/approvals')
 
-    await expect(page.getByText('Needs a decision')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Needs a decision' })).toBeVisible()
   })
 
   /**
@@ -74,7 +74,7 @@ test.describe('the approval queue', () => {
     // Back to the queue: a fresh visit must show it.
     await adminPage.goto('/')
     await adminPage.goto('/admin/approvals')
-    await expect(adminPage.getByText('Arrived while watching')).toBeVisible()
+    await expect(adminPage.getByRole('heading', { name: 'Arrived while watching' })).toBeVisible()
 
     await adminContext.close()
     await employeeContext.close()
@@ -133,6 +133,6 @@ test.describe('BR-A8: an admin does not queue behind themselves', () => {
 
     await signIn(page, ACCOUNTS.owner)
     await page.goto('/admin/approvals')
-    await expect(page.getByText('Employee still asks')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Employee still asks' })).toBeVisible()
   })
 })

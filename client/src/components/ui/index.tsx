@@ -18,7 +18,9 @@ import {
   useContext,
   useId,
   useMemo,
+  useRef,
   useState,
+  useSyncExternalStore,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
@@ -168,6 +170,44 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
   },
 )
 
+/**
+ * An on/off row, drawn as a switch. A real checkbox underneath (role="switch"),
+ * so it is keyboard- and screen-reader-operable like one.
+ */
+export function Switch({
+  label,
+  description,
+  ...rest
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'role'> & {
+  label: string
+  description?: string
+}) {
+  const id = useId()
+  const descId = `${id}-d`
+  return (
+    <div className={s.switchRow}>
+      <span className={s.switchText}>
+        <label className={s.switchLabel} htmlFor={id}>
+          {label}
+        </label>
+        {description && (
+          <span className={s.hint} id={descId}>
+            {description}
+          </span>
+        )}
+      </span>
+      <input
+        id={id}
+        type="checkbox"
+        role="switch"
+        className={s.switchInput}
+        aria-describedby={description ? descId : undefined}
+        {...rest}
+      />
+    </div>
+  )
+}
+
 export function Checkbox({
   label,
   description,
@@ -196,9 +236,215 @@ export function Badge({
   tone = 'neutral',
 }: {
   children: ReactNode
-  tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'pending'
+  tone?: Tone
 }) {
   return <span className={cx(s.badge, s[`badge_${tone}`])}>{children}</span>
+}
+
+type Tone = 'neutral' | 'success' | 'warning' | 'danger' | 'pending'
+
+/**
+ * A pill-shaped status, for rows where the state IS the point: "Free now",
+ * "Waiting for approval". Always carries words; colour only reinforces them
+ * (NFR-5). Use Badge for a small label inside a dense table.
+ */
+export function StatusPill({
+  children,
+  tone = 'neutral',
+}: {
+  children: ReactNode
+  tone?: Tone
+}) {
+  return <span className={cx(s.pill, s[`pill_${tone}`])}>{children}</span>
+}
+
+// ---------------------------------------------------------------------------
+// Chip, Segmented, Tabs
+// ---------------------------------------------------------------------------
+
+export interface ChipProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-pressed'> {
+  /** Whether the chip is on. Exposed as aria-pressed, and shown as fill AND weight. */
+  selected?: boolean
+  /** Phone-sized hit area. */
+  touch?: boolean
+}
+
+/** A toggle for a filter or a short choice ("6+ people", "1 hour"). */
+export const Chip = forwardRef<HTMLButtonElement, ChipProps>(function Chip(
+  { selected = false, touch = false, className, children, ...rest },
+  ref,
+) {
+  return (
+    <button
+      ref={ref}
+      type="button"
+      aria-pressed={selected}
+      className={cx(s.chip, selected && s.chipSelected, touch && s.chipTouch, className)}
+      {...rest}
+    >
+      {children}
+    </button>
+  )
+})
+
+export interface SegmentedOption<T extends string> {
+  value: T
+  label: ReactNode
+}
+
+/**
+ * Pick one of two or three. Buttons with aria-pressed, not a radio group:
+ * every option is one Tab stop and activates with Enter or Space, which is
+ * what a person using a keyboard expects from a toolbar toggle.
+ */
+export function Segmented<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  /** Names the group for screen readers; it is not drawn. */
+  label: string
+  value: T
+  onChange: (value: T) => void
+  options: SegmentedOption<T>[]
+}) {
+  return (
+    <div role="group" aria-label={label} className={s.segmented}>
+      {options.map(o => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={o.value === value}
+          className={cx(s.segment, o.value === value && s.segmentOn)}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export interface TabItem {
+  id: string
+  label: ReactNode
+  /** A count shown beside the label, e.g. how many upcoming bookings. */
+  count?: number
+}
+
+/** The id the tab panel for `idPrefix` must carry, and what labels it. */
+export function tabPanelProps(idPrefix: string, activeId: string) {
+  return {
+    role: 'tabpanel' as const,
+    id: `${idPrefix}-panel`,
+    'aria-labelledby': `${idPrefix}-tab-${activeId}`,
+    tabIndex: 0,
+  }
+}
+
+/**
+ * Tabs with automatic activation and a roving tab index: Left/Right/Home/End
+ * move between tabs and select them, and only the selected tab is a Tab stop.
+ * The caller renders the panel, spreading `tabPanelProps(idPrefix, value)`.
+ */
+export function Tabs({
+  label,
+  idPrefix,
+  tabs,
+  value,
+  onChange,
+}: {
+  label: string
+  idPrefix: string
+  tabs: TabItem[]
+  value: string
+  onChange: (id: string) => void
+}) {
+  const refs = useRef(new Map<string, HTMLButtonElement>())
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const current = tabs.findIndex(t => t.id === value)
+    const last = tabs.length - 1
+    const next =
+      e.key === 'ArrowRight'
+        ? (current + 1) % tabs.length
+        : e.key === 'ArrowLeft'
+          ? (current - 1 + tabs.length) % tabs.length
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? last
+              : -1
+    if (next < 0) return
+    e.preventDefault()
+    const target = tabs[next]!
+    onChange(target.id)
+    refs.current.get(target.id)?.focus()
+  }
+
+  return (
+    <div role="tablist" aria-label={label} className={s.tabs} onKeyDown={onKeyDown}>
+      {tabs.map(t => {
+        const selected = t.id === value
+        return (
+          <button
+            key={t.id}
+            ref={el => {
+              if (el) refs.current.set(t.id, el)
+              else refs.current.delete(t.id)
+            }}
+            type="button"
+            role="tab"
+            id={`${idPrefix}-tab-${t.id}`}
+            aria-selected={selected}
+            aria-controls={`${idPrefix}-panel`}
+            tabIndex={selected ? 0 : -1}
+            className={cx(s.tab, selected && s.tabSelected)}
+            onClick={() => onChange(t.id)}
+          >
+            {t.label}
+            {t.count !== undefined && <span className={s.tabCount}>{t.count}</span>}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Avatar
+// ---------------------------------------------------------------------------
+
+/** "Alice Lemma" -> "AL"; one word -> its first letter; nothing -> "?". */
+export function initialsOf(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return '?'
+  const first = words[0]![0]!
+  const last = words.length > 1 ? words[words.length - 1]![0]! : ''
+  return (first + last).toUpperCase()
+}
+
+/** The same name always gets the same tint, so a person is recognisable at a glance. */
+export function avatarTone(name: string): 0 | 1 | 2 | 3 {
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return (h % 4) as 0 | 1 | 2 | 3
+}
+
+/**
+ * Initials in a tinted circle. Decorative: the person's name is always printed
+ * beside it, so it is hidden from assistive technology rather than read twice.
+ */
+export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cx(s.avatar, size === 'sm' && s.avatarSm, s[`avatar_${avatarTone(name)}`])}
+    >
+      {initialsOf(name)}
+    </span>
+  )
 }
 
 /**
@@ -297,6 +543,33 @@ export interface ModalProps {
   children?: ReactNode
   footer?: ReactNode
   wide?: boolean
+  /**
+   * How it sits on the page.
+   *
+   * - `dialog` (default): centred, modal.
+   * - `panel`: not modal. Rendered inside `container`, beside the page, which
+   *   stays usable; Escape closes it and focus returns to where it came from.
+   * - `sheet`: modal, docked to the bottom edge of a phone, with the actions
+   *   pinned under a scrolling body.
+   */
+  mode?: 'dialog' | 'panel' | 'sheet'
+  /** Where a `panel` is drawn. Ignored by the other modes. */
+  container?: HTMLElement | null
+  /** Under the title in a panel or sheet: what the dialog is about (a room, a date). */
+  heading?: ReactNode
+}
+
+/** Subscribes to a CSS media query, so layout choices can be made in code. */
+export function useMediaQuery(query: string): boolean {
+  return useSyncExternalStore(
+    notify => {
+      const mq = window.matchMedia(query)
+      mq.addEventListener('change', notify)
+      return () => mq.removeEventListener('change', notify)
+    },
+    () => window.matchMedia(query).matches,
+    () => false,
+  )
 }
 
 export function Modal({
@@ -307,16 +580,49 @@ export function Modal({
   children,
   footer,
   wide,
+  mode = 'dialog',
+  container,
+  heading,
 }: ModalProps) {
+  const panel = mode === 'panel'
+  const sheet = mode === 'sheet'
+  /*
+   * Radix returns focus to its trigger on close. These dialogs have no
+   * trigger (a slot on the grid opens them), so focus used to fall to the
+   * page body. Remember where it was instead.
+   *
+   * Read while rendering, on the closed-to-open edge, because that is before
+   * a field inside with `autoFocus` takes focus: by the time Radix reports
+   * the dialog open, the answer is already "the title input".
+   */
+  const opener = useRef<HTMLElement | null>(null)
+  const wasOpen = useRef(false)
+  if (open && !wasOpen.current) opener.current = document.activeElement as HTMLElement | null
+  wasOpen.current = open
+
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={s.overlay} />
-        <Dialog.Content className={cx(s.modal, wide && s.modalWide)}>
-          <div className={s.modalHead}>
-            <Dialog.Title className={s.modalTitle}>{title}</Dialog.Title>
+    <Dialog.Root open={open} onOpenChange={onOpenChange} modal={!panel}>
+      <Dialog.Portal container={panel ? container : undefined}>
+        {!panel && <Dialog.Overlay className={s.overlay} />}
+        <Dialog.Content
+          className={cx(s.modal, wide && s.modalWide, panel && s.modalPanel, sheet && s.modalSheet)}
+          onCloseAutoFocus={e => {
+            if (opener.current?.isConnected) {
+              e.preventDefault()
+              opener.current.focus()
+            }
+          }}
+          // Clicking the calendar beside a panel is the point of it, not a dismissal.
+          onInteractOutside={panel ? e => e.preventDefault() : undefined}
+        >
+          {sheet && <span className={s.sheetHandle} aria-hidden />}
+          <div className={cx(s.modalHead, Boolean(heading) && s.modalHeadRich)}>
+            <div className={s.modalHeadText}>
+              <Dialog.Title className={heading ? s.eyebrow : s.modalTitle}>{title}</Dialog.Title>
+              {heading && <div className={s.modalHeading}>{heading}</div>}
+            </div>
             <Dialog.Close asChild>
-              <button className={s.iconButton} aria-label="Close">
+              <button className={cx(s.iconButton, sheet && s.iconButtonTouch)} aria-label="Close">
                 <X size={16} aria-hidden />
               </button>
             </Dialog.Close>

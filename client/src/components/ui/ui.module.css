@@ -6,7 +6,7 @@
   align-items: center;
   gap: var(--space-2);
   padding: 0 var(--space-4);
-  min-height: 38px;
+  min-height: var(--control-height);
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--color-text);
@@ -26,11 +26,12 @@
   cursor: not-allowed;
 }
 .sm {
-  min-height: 30px;
+  min-height: var(--control-height-sm);
   padding: 0 var(--space-3);
   font-size: var(--text-caption);
 }
 .primary {
+  font-weight: 600;
   color: var(--color-on-fill);
   background: var(--color-accent);
   border-color: var(--color-accent);
@@ -64,6 +65,11 @@
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
+}
+/* A phone-sized hit area; the glyph stays small. */
+.iconButtonTouch {
+  width: var(--tap-target);
+  height: var(--tap-target);
 }
 .iconButton:hover {
   background: var(--color-surface-sunken);
@@ -112,7 +118,7 @@
  */
 .input {
   width: 100%;
-  min-height: 40px;
+  min-height: var(--control-height);
   padding: var(--space-2) var(--space-3);
   font: inherit;
   font-size: var(--text-sm);
@@ -152,7 +158,7 @@
 .select {
   appearance: none;
   /* Pinned, not a minimum: a select sizes itself from its options otherwise. */
-  height: 40px;
+  height: var(--control-height);
   padding-right: var(--space-6);
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5 6 6.5l5-5' stroke='%235b6471' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -214,23 +220,28 @@
   border-radius: var(--radius-sm);
   white-space: nowrap;
 }
-.badge_neutral {
+.badge_neutral,
+.pill_neutral {
   background: var(--color-surface-sunken);
   color: var(--color-text-muted);
 }
-.badge_success {
+.badge_success,
+.pill_success {
   background: var(--color-success-subtle);
   color: var(--color-success);
 }
-.badge_warning {
+.badge_warning,
+.pill_warning {
   background: var(--color-warning-subtle);
   color: var(--color-warning);
 }
-.badge_danger {
+.badge_danger,
+.pill_danger {
   background: var(--color-danger-subtle);
   color: var(--color-danger);
 }
-.badge_pending {
+.badge_pending,
+.pill_pending {
   background: var(--color-pending-subtle);
   color: var(--color-pending);
 }
@@ -341,12 +352,170 @@
   overflow: auto;
   background: var(--color-surface-raised);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
 }
 .modalWide {
   max-width: 44rem;
 }
+/*
+ * Side panel (desktop). Sits in the page's own flow, in the slot the page
+ * gives it, so the calendar beside it keeps its width and stays usable. The
+ * body scrolls and the actions stay put.
+ */
+.modalPanel {
+  position: sticky;
+  top: var(--space-4);
+  z-index: auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  /* Under the page header and the filter row, so Confirm is on screen without scrolling. */
+  max-height: calc(100dvh - 10rem);
+  overflow: hidden;
+  transform: none;
+  box-shadow: var(--shadow-md);
+}
+.modalPanel .modalBody {
+  min-height: 0;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  overflow: auto;
+}
+.modalPanel .modalFoot,
+.modalSheet .modalFoot {
+  background: transparent;
+  border-top: 0;
+  padding-top: 0;
+}
+.modalPanel .modalFoot {
+  padding-bottom: var(--space-5);
+}
+/* Cancel keeps its size; the action takes the rest, as in the design. */
+.modalPanel .modalFoot > :last-child {
+  flex: 1;
+}
+
+/* Bottom sheet (phone): modal, full width, actions pinned under the body. */
+.modalSheet {
+  top: auto;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  max-height: 92dvh;
+  overflow: hidden;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  transform: none;
+  animation: sheet-up var(--duration-base) ease-out;
+}
+.modalSheet .modalBody {
+  min-height: 0;
+  overflow: auto;
+}
+.modalSheet .modalFoot {
+  padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+}
+.modalSheet .modalFoot > * {
+  flex: 1;
+  min-height: var(--tap-target);
+}
+.modalSheet .modalFoot > :last-child {
+  flex: 2;
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(2rem);
+    opacity: 0;
+  }
+}
+/* Decorative only: it is not a control, and does not drag. */
+.sheetHandle {
+  align-self: center;
+  flex: none;
+  width: 2.5rem;
+  height: 4px;
+  margin: var(--space-2) 0 0;
+  background: var(--color-border-strong);
+  border-radius: var(--radius-pill);
+}
+
+/* Panel and sheet: the room is the headline, "New booking" the small label. */
+.modalHeadRich {
+  align-items: flex-start;
+  padding: var(--space-5) var(--space-5) 0;
+  border-bottom: 0;
+}
+.modalHeadText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.eyebrow {
+  margin: 0;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+}
+.modalHeading {
+  display: grid;
+  gap: 2px;
+}
+
+/* ---- Switch row ---- */
+.switchRow {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+  font-size: var(--text-base);
+}
+.switchText {
+  display: grid;
+  gap: 2px;
+}
+.switchLabel {
+  font-size: var(--text-sm);
+}
+.switchInput {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  appearance: none;
+  background: var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  transition: background var(--duration-base);
+}
+.switchInput::before {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  content: '';
+  background: var(--color-surface);
+  border-radius: 50%;
+  transition: transform var(--duration-base);
+}
+.switchInput:checked {
+  background: var(--color-accent);
+}
+.switchInput:checked::before {
+  transform: translateX(16px);
+}
+.switchInput:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .modalHead {
   display: flex;
   gap: var(--space-3);
@@ -394,6 +563,12 @@
   gap: var(--space-2);
   max-width: calc(100vw - 32px);
 }
+/* On a phone the tab bar sits along the bottom edge; a toast rises above it. */
+@media (max-width: 900px) {
+  .toastWrap {
+    bottom: calc(var(--tabbar-size) + var(--space-4));
+  }
+}
 .toast {
   display: flex;
   gap: var(--space-2);
@@ -420,19 +595,13 @@
   justify-content: space-between;
   margin-bottom: var(--space-5);
 }
-/*
- * The page title carries the brand colour.
- *
- * It is the one piece of text per screen that can afford it: large, short,
- * and never competing with anything for attention. #1E8238 is 4.55:1 on the
- * page background, so it clears AA as normal text, let alone at this size.
- */
+/* The design has dark titles: green is for actions and the current place. */
 .pageTitle {
   margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 650;
-  letter-spacing: -0.015em;
-  color: var(--color-accent);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
 }
 .pageDescription {
   margin: var(--space-1) 0 0;
@@ -460,4 +629,188 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+}
+
+/* ---- Chip: a filter or a choice that stays on screen ---- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  transition:
+    background var(--duration-fast),
+    border-color var(--duration-fast);
+}
+.chip:hover:not(:disabled) {
+  background: var(--color-surface-sunken);
+}
+.chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+/* Selected is a fill AND a heavier weight, never colour alone. */
+.chipSelected,
+.chipSelected:hover:not(:disabled) {
+  font-weight: 600;
+  color: var(--color-accent-ink);
+  background: var(--color-accent-subtle);
+  border-color: var(--color-accent);
+}
+/* On a phone a chip is a touch target. */
+.chipTouch {
+  min-height: var(--tap-target);
+  padding: 0 var(--space-4);
+}
+
+/* ---- Segmented control: pick one of two or three ---- */
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-md);
+}
+.segment {
+  min-height: calc(var(--control-height-sm) + 2px);
+  padding: 0 var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: calc(var(--radius-md) - 2px);
+}
+.segment:hover:not(.segmentOn) {
+  color: var(--color-text);
+}
+.segmentOn {
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ---- Status pill: a Badge for a state that is the point of the row ---- */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-3);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1.5;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+/* ---- Avatar: initials, never a photo ---- */
+.avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: var(--text-caption);
+  font-weight: 700;
+  border-radius: var(--radius-pill);
+  user-select: none;
+}
+.avatarSm {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 0.6875rem;
+}
+.avatar_0 {
+  color: var(--color-accent-ink);
+  background: var(--color-accent-subtle);
+}
+.avatar_1 {
+  color: var(--color-secondary-ink);
+  background: var(--color-secondary-subtle);
+}
+.avatar_2 {
+  color: var(--color-pending);
+  background: var(--color-pending-subtle);
+}
+.avatar_3 {
+  color: var(--color-success);
+  background: var(--color-success-subtle);
+}
+
+/* ---- Tabs ---- */
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-border);
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-target);
+  padding: 0 var(--space-4);
+  margin-bottom: -1px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+}
+.tab:hover:not(.tabSelected) {
+  color: var(--color-text);
+}
+.tabSelected {
+  font-weight: 600;
+  color: var(--color-accent-ink);
+  border-bottom-color: var(--color-accent);
+}
+.tabCount {
+  padding: 1px var(--space-2);
+  font-size: var(--text-caption);
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-pill);
+}
+.tabSelected .tabCount {
+  background: var(--color-accent-subtle);
+}
+
+/* The sheet's head and foot keep their size; only the body scrolls. */
+.modalSheet .modalHead,
+.modalSheet .modalFoot {
+  flex: none;
+}
+.iconButtonTouch {
+  flex: none;
+  min-width: var(--tap-target);
+  min-height: var(--tap-target);
+}
+
+/* A slim, themed scrollbar inside the panel and sheet, not the system's heavy one. */
+.modalPanel .modalBody,
+.modalSheet .modalBody {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+.modalPanel .modalBody::-webkit-scrollbar,
+.modalSheet .modalBody::-webkit-scrollbar {
+  width: 8px;
+}
+.modalPanel .modalBody::-webkit-scrollbar-thumb,
+.modalSheet .modalBody::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: var(--radius-pill);
+}
+.modalPanel .modalBody::-webkit-scrollbar-track,
+.modalSheet .modalBody::-webkit-scrollbar-track {
+  background: transparent;
 }

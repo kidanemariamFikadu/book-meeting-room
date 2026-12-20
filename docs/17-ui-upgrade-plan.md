@@ -88,6 +88,11 @@ Files: `styles/tokens.css`, `components/ui/ui.module.css`, `components/ui/index.
   Phase 0 screenshots.
 
 ### Phase 2: app shell and navigation (2 d)
+
+> **Built, with one deviation.** The user card was **not** moved to the bottom of the sidebar. The
+> account menu stays in the top bar: on a phone the sidebar is an off-screen drawer, and the test
+> helper and real users both need the account menu reachable without opening it. Everything else
+> below shipped. The Approvals count (not in the original list) was added because the sample showed it.
 Files: `components/layout/AppShell.tsx`, `AppShell.module.css`.
 - Sidebar: brand mark, rounded active pill, grouped "Admin" heading, user card pinned at the bottom.
   Keep it dark in both themes (existing rule).
@@ -98,6 +103,12 @@ Files: `components/layout/AppShell.tsx`, `AppShell.module.css`.
   (≥ 44 px) for the tab bar.
 
 ### Phase 3: calendar page (3 d with D1 = A, +5–7 d more for B)
+**Status: built** on `feat/ui-phase-3`. Deviations from the list below: the pending block shows a
+clock icon plus a dashed outline, and its accessible name ends "awaiting approval" (the visible
+words would not fit a one-hour block); the status pill and "Free now" appear for today only, since
+"free now" is meaningless on another date; the filters are client-side over the day's data, so the
+booking dialog still receives every room. Logic is in `components/calendar/roomStatus.ts`
+(unit-tested against fixed times) and `e2e/calendar-rooms.spec.ts`.
 Files: `pages/CalendarPage.tsx`, `calendar.module.css`, `components/calendar/CalendarGrid.*`,
 `hooks/useLocationScope.ts`.
 - Header: large date title with location and room count, Today + arrows as one group.
@@ -114,6 +125,12 @@ Files: `pages/CalendarPage.tsx`, `calendar.module.css`, `components/calendar/Cal
   later) using a fixed clock.
 
 ### Phase 4: booking panel and sheet (3–4 d)
+**Status: built** on `feat/ui-phase-4`. `Modal` gained `mode` (`dialog` | `panel` | `sheet`) and a
+`container`; `BookingDialog` keeps its logic and conflict handling untouched. Deviations: the guests,
+private toggle and description stay behind the existing "Add attendees…" disclosure (the guest tests
+rely on it); "Custom" focuses the end-time field rather than opening a new control; the approval note
+no longer promises "within 24 hours", which nothing in the system enforces. Also fixed: the approval
+note and button followed the room that was clicked, not the one later chosen in the list.
 Files: `components/booking/BookingDialog.tsx` (565 lines), `booking.module.css`, `MoveDialog.tsx`,
 `GuestField.tsx`, `RecurrenceEditor.tsx`.
 - Desktop: render beside the calendar as a panel (D3: non-modal dialog). Selecting a slot opens it;
@@ -130,6 +147,12 @@ Files: `components/booking/BookingDialog.tsx` (565 lines), `booking.module.css`,
   sheet; keep the recurrence and guest tests unchanged.
 
 ### Phase 5: My bookings and Approvals (2–3 d)
+**Status: built** on `feat/ui-phase-5`. Deviations, each for a reason: there is **no Repeating tab**,
+because no endpoint lists a user's series (it would need a backend change), so repeating rows are
+marked with an icon instead; Move / Cancel / Withdraw / Edit series stay on the booking and series
+pages, since a row is a link and a button inside a link is invalid; the **Approvals detail panel is
+not built**, because each card already shows everything the panel would, and the queue's actions and
+e2e are unchanged. `StatusBadge` is now a pill everywhere.
 Files: `pages/BookingsPage.tsx` (519 lines), `SeriesPage.tsx`, `pages/admin/ApprovalsPage.tsx`.
 - My bookings: Upcoming / Past / Repeating tabs, rows grouped by day with a time column, status pill,
   and Move / Cancel / Withdraw / Edit series actions. Empty state with a link to the calendar.
@@ -138,6 +161,12 @@ Files: `pages/BookingsPage.tsx` (519 lines), `SeriesPage.tsx`, `pages/admin/Appr
 - Tests: `approvals.spec.ts`, `past-bookings.spec.ts`, `journeys.spec.ts`.
 
 ### Phase 6: sign-in and finishing (1–1.5 d)
+**Status: built** on `feat/ui-phase-6`. The split layout lives in `CentredLayout`, so sign in, forgot
+password, reset password and accept invitation all share it, with the form now inside a `main`
+landmark. The brand is one element placed by the grid in both layouts (the product name must appear
+once, `branding.spec.ts`), and the pitch lines make only claims the product keeps. The brand panel
+uses `--color-accent` with `--color-on-fill`, so it inverts correctly in dark mode. Reduced motion
+was already global (`tokens.css`). The admin screens needed nothing beyond the shared primitives.
 Files: `pages/auth/LoginPage.tsx`, `AcceptInvitePage.tsx`, `auth.module.css`, plus the admin screens
 for consistency (Rooms, People, Settings, Email log) which only inherit the new primitives.
 - Split layout: brand panel on the left (hidden under about 900 px), form on the right.
@@ -182,3 +211,21 @@ unaffected.
 - [ ] Status is never colour alone; pending is words plus a dashed outline
 - [ ] Decline requires a reason; approve does not
 - [ ] All unit and e2e tests pass; `docs/07-ui-screens.md` matches what shipped
+
+## 9. Outcome: full match to the mockups (branch `feat/ui-match-design`)
+
+After Phase 6 the built screens still differed from the mockups, so the remaining gap was closed.
+
+- **D1 is now B.** `CalendarGrid` is rooms-as-columns with time running down, a sticky room header
+  (name, "12 people · Screen · Video", status pill), a horizontal now line, a draft block while the
+  booking panel is open, and a single-room view on phones (week strip, room chips, "Book HH:MM" button).
+  Keyboard contract: Up/Down move through time, Left/Right switch room, Shift+Up/Down extend.
+- A single click books an hour (clipped to the opening window and the next booking); drags keep their length.
+- **Shell:** the desktop top bar is gone; the sidebar carries the brand, location switcher, grouped nav
+  (Admin, You) and a user card. The phone keeps its top bar and tab bar.
+- **Booking panel/sheet:** room-first heading, length chips, "Change room or time" disclosure,
+  Private meeting switch, approval banner, "Confirm booking" / "Request booking".
+- **My bookings:** Upcoming / Past / Repeating tabs, day groups, row actions (Move, Cancel or Withdraw,
+  Edit series). **Approvals:** request list plus a sticky detail panel.
+- **Deliberately not built:** Week view, "free slots left" figures, the approval-reason pills, and the
+  optional note on approve. A decline still needs a reason of 3 to 500 characters (BR-A4).

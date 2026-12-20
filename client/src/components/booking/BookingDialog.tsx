@@ -7,8 +7,8 @@
  * retypes anything.
  */
 
-import { AlertTriangle, Check } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { AlertTriangle, Check, Clock } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { formatInZone, timeInZone } from '@book-meeting-room/shared'
 
@@ -22,14 +22,15 @@ import {
   type FreeRoom,
 } from '../../api/hooks.js'
 import {
-  Badge,
   Button,
-  Checkbox,
+  Chip,
   ErrorNotice,
   Field,
   Input,
   Modal,
   Select,
+  StatusPill,
+  Switch,
   Textarea,
   useToast,
 } from '../ui/index.js'
@@ -69,17 +70,30 @@ interface Suggestions {
   otherRooms: FreeRoom[]
 }
 
+/** Lengths offered as one tap. Anything else is reachable through the time fields. */
+const LENGTHS: Array<{ minutes: number; label: string }> = [
+  { minutes: 30, label: '30 min' },
+  { minutes: 60, label: '1 hour' },
+  { minutes: 90, label: '1.5 hours' },
+  { minutes: 120, label: '2 hours' },
+]
+
 export function BookingDialog({
   draft,
   onClose,
   onBooked,
   onSeriesCreated,
   rooms,
+  mode = 'dialog',
+  container,
 }: {
   draft: DraftBooking
   onClose: () => void
   onBooked: (id: string) => void
   onSeriesCreated?: (seriesId: string) => void
+  /** Side panel on a desktop calendar, bottom sheet on a phone; see `Modal`. */
+  mode?: 'dialog' | 'panel' | 'sheet'
+  container?: HTMLElement | null
   /*
    * The whole day view for each room, not just its name: the availability
    * line below needs the bookable windows and the busy blocks to say anything
@@ -88,6 +102,10 @@ export function BookingDialog({
   rooms: Array<{
     roomId: string
     name: string
+    capacity?: number
+    features?: Array<{ name: string }>
+    /** Whether a booking here waits for an admin. Falls back to the draft's room. */
+    requiresApproval?: boolean
     bookableWindows: Array<{ startsAt: string; endsAt: string }>
     busy: Array<{ startsAt: string; endsAt: string }>
   }>
@@ -103,6 +121,7 @@ export function BookingDialog({
   const [isPrivate, setIsPrivate] = useState(false)
   const [attendees, setAttendees] = useState<Guest[]>([])
   const [showMore, setShowMore] = useState(false)
+  const [adjust, setAdjust] = useState(false)
   const [start, setStart] = useState(draft.start)
   const [end, setEnd] = useState(draft.end)
 
@@ -133,6 +152,17 @@ export function BookingDialog({
 
   const durationMinutes = Math.round((end.getTime() - start.getTime()) / 60_000)
   const roomName = rooms.find(r => r.roomId === roomId)?.name ?? draft.roomName
+  /*
+   * Of the room chosen NOW, not the one clicked. Switching rooms in the
+   * list used to leave the first room's approval note (and button) in place.
+   */
+  const requiresApproval =
+    rooms.find(r => r.roomId === roomId)?.requiresApproval ?? draft.requiresApproval ?? false
+  const endInput = useRef<HTMLInputElement>(null)
+  const roomInfo = rooms.find(r => r.roomId === roomId)
+  const presetLength = LENGTHS.some(l => l.minutes === durationMinutes)
+  // The room and time fields stay out of the way until something needs them.
+  const adjustOpen = adjust || timeError !== null || conflicts !== null
 
   const timeLabel = useMemo(
     () =>
@@ -152,6 +182,21 @@ export function BookingDialog({
       : 'Everyone added is emailed an invitation with a calendar attachment.'
 
   const startLocal = formatInZone(start, draft.timezone)
+
+  /* "Tue 29 Dec · 10:30 – 11:30 · 6 people · Video": what is being booked, at a glance. */
+  const headMeta = [
+    new Intl.DateTimeFormat('en-GB', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      timeZone: draft.timezone,
+    }).format(start),
+    timeLabel,
+    ...(roomInfo?.capacity
+      ? [`${roomInfo.capacity} ${roomInfo.capacity === 1 ? 'person' : 'people'}`]
+      : []),
+    ...(roomInfo?.features ?? []).map(f => f.name),
+  ].join(' · ')
 
   /**
    * Whether the chosen range is actually bookable, as far as the client knows.
@@ -305,6 +350,14 @@ export function BookingDialog({
       open
       onOpenChange={open => !open && onClose()}
       title="New booking"
+      heading={
+        <>
+          <span className={s.headRoom}>{roomName}</span>
+          <span className={s.headMeta}>{headMeta}</span>
+        </>
+      }
+      mode={mode}
+      container={container}
       wide
       footer={
         <>
@@ -316,9 +369,9 @@ export function BookingDialog({
           >
             {recurrence.enabled
               ? 'Check the dates'
-              : draft.requiresApproval
-                ? 'Request room'
-                : 'Book room'}
+              : requiresApproval
+                ? 'Request booking'
+                : 'Confirm booking'}
           </Button>
         </>
       }
@@ -387,7 +440,63 @@ export function BookingDialog({
         />
       </Field>
 
-      <div className={s.twoCol}>
+      <div className={s.lengthField}>
+        <span className={s.lengthLabel} id="length-label">
+          Length
+        </span>
+        <div className={s.lengthChips} role="group" aria-labelledby="length-label">
+          {LENGTHS.map(l => (
+            <Chip
+              key={l.minutes}
+              touch
+              selected={durationMinutes === l.minutes}
+              onClick={() => {
+                setEnd(new Date(start.getTime() + l.minutes * 60_000))
+                setTimeError(null)
+              }}
+            >
+              {l.label}
+            </Chip>
+          ))}
+          {/* Not a preset: selected when the times make some other length, and
+              opens the room and time fields so any valid length is reachable. */}
+          <Chip
+            touch
+            selected={!presetLength}
+            onClick={() => {
+              setAdjust(true)
+              // The field is hidden until this render commits.
+              window.setTimeout(() => endInput.current?.focus(), 0)
+            }}
+          >
+            Custom
+          </Chip>
+        </div>
+      </div>
+
+      {!conflicts && (
+        <p className={availability.ok ? s.availability : s.availabilityWarn}>
+          {availability.ok ? (
+            <Check size={14} aria-hidden />
+          ) : (
+            <AlertTriangle size={14} aria-hidden />
+          )}{' '}
+          {availability.message}
+        </p>
+      )}
+
+      <button
+        type="button"
+        className={s.disclosure}
+        aria-expanded={adjustOpen}
+        onClick={() => setAdjust(v => !v)}
+      >
+        {adjustOpen ? 'Hide' : 'Change'} room or time
+      </button>
+
+      {/* Always in the document (hidden, not absent): a clash or a rule
+          violation opens it, and the room field must be there to open. */}
+      <div className={s.twoCol} hidden={!adjustOpen}>
         <Field label="Room" required>
           <Select value={roomId} onChange={e => setRoomId(e.target.value)}>
             {rooms.map(r => (
@@ -424,6 +533,7 @@ export function BookingDialog({
             />
             <span className={s.to}>to</span>
             <Input
+              ref={endInput}
               type="time"
               value={timeInZone(end, draft.timezone)}
               onChange={e => {
@@ -435,62 +545,51 @@ export function BookingDialog({
         </Field>
       </div>
 
-      {!conflicts && (
-        <p className={availability.ok ? s.availability : s.availabilityWarn}>
-          {availability.ok ? (
-            <Check size={14} aria-hidden />
-          ) : (
-            <AlertTriangle size={14} aria-hidden />
-          )}{' '}
-          {availability.message}
-        </p>
-      )}
+      <Field label="Guests" hint={guestHint}>
+        <GuestField
+          value={attendees}
+          onChange={setAttendees}
+          directory={directory ?? []}
+          allowExternal={draft.allowExternalAttendees ?? true}
+          organizerEmail={user?.email ?? ''}
+        />
+      </Field>
 
-      {draft.requiresApproval && (
-        <div className={s.approvalNote}>
-          This room needs approval. Your request holds the slot while it waits, and you will hear
-          back within 24 hours.
-        </div>
-      )}
+      <div className={s.optionRows}>
+        <RecurrenceEditor
+          value={recurrence}
+          startLocalDate={startLocal.slice(0, 10)}
+          startLocalTime={startLocal.slice(11, 16)}
+          onChange={setRecurrence}
+        />
 
-      <RecurrenceEditor
-        value={recurrence}
-        startLocalDate={startLocal.slice(0, 10)}
-        startLocalTime={startLocal.slice(11, 16)}
-        onChange={setRecurrence}
-      />
+        <Switch
+          label="Private meeting"
+          description="Others see only Busy instead of the title. Admins can still see it, because they need to in order to move it."
+          checked={isPrivate}
+          onChange={e => setIsPrivate(e.target.checked)}
+        />
+      </div>
+
+      {/* Said either way: not having to wonder is the point. A check for the
+          instant case, a clock for the one that waits. */}
+      <p className={requiresApproval ? s.approvalWait : s.approvalOk}>
+        {requiresApproval ? <Clock size={16} aria-hidden /> : <Check size={16} aria-hidden />}
+        <span>
+          {requiresApproval
+            ? 'This room needs approval. Your request holds the slot and stays pending until it is approved.'
+            : 'No approval needed. It is booked straight away.'}
+        </span>
+      </p>
 
       <button type="button" className={s.disclosure} onClick={() => setShowMore(v => !v)}>
-        {showMore ? 'Hide' : 'Add'} attendees, description and options
+        {showMore ? 'Hide the description' : 'Add a description'}
       </button>
 
       {showMore && (
-        <div className={s.more}>
-          <Field label="Description">
-            <Textarea
-              rows={2}
-              value={description}
-              onChange={e => setDescription(e.target.value)}
-            />
-          </Field>
-
-          <Field label="Guests" hint={guestHint}>
-            <GuestField
-              value={attendees}
-              onChange={setAttendees}
-              directory={directory ?? []}
-              allowExternal={draft.allowExternalAttendees ?? true}
-              organizerEmail={user?.email ?? ''}
-            />
-          </Field>
-
-          <Checkbox
-            label="Private booking"
-            description="Others see only Busy instead of the title. Admins can still see it, because they need to in order to move it."
-            checked={isPrivate}
-            onChange={e => setIsPrivate(e.target.checked)}
-          />
-        </div>
+        <Field label="Description">
+          <Textarea rows={2} value={description} onChange={e => setDescription(e.target.value)} />
+        </Field>
       )}
 
       {seriesPreview && (
@@ -550,16 +649,16 @@ function withTime(current: Date, hhmm: string, timeZone: string): Date {
 export function StatusBadge({ status }: { status: string }) {
   switch (status) {
     case 'CONFIRMED':
-      return <Badge tone="success">Confirmed</Badge>
+      return <StatusPill tone="success">Confirmed</StatusPill>
     case 'PENDING_APPROVAL':
-      return <Badge tone="pending">Awaiting approval</Badge>
+      return <StatusPill tone="pending">Awaiting approval</StatusPill>
     case 'CANCELLED':
-      return <Badge tone="neutral">Cancelled</Badge>
+      return <StatusPill tone="neutral">Cancelled</StatusPill>
     case 'REJECTED':
-      return <Badge tone="danger">Rejected</Badge>
+      return <StatusPill tone="danger">Rejected</StatusPill>
     case 'ENDED_EARLY':
-      return <Badge tone="warning">Ended early</Badge>
+      return <StatusPill tone="warning">Ended early</StatusPill>
     default:
-      return <Badge tone="neutral">{status}</Badge>
+      return <StatusPill tone="neutral">{status}</StatusPill>
   }
 }

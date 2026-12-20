@@ -39,8 +39,9 @@ import {
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 
+import { usePendingApprovalCount, usePublicInfo } from '../../api/hooks.js'
 import { useAuth, usePermissions } from '../../auth/AuthProvider.js'
-import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
+import { APP_NAME, useDocumentTitle } from '../../hooks/useDocumentTitle.js'
 import { useLocationScope } from '../../hooks/useLocationScope.js'
 import { useTheme, type ThemeChoice as ThemeChoiceValue } from '../../hooks/useTheme.js'
 import { Button, FullPageSpinner } from '../ui/index.js'
@@ -52,6 +53,8 @@ export function AppShell() {
   const [navOpen, setNavOpen] = useState(false)
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  // Admins only: the endpoint refuses anyone else, and so does the nav.
+  const pending = usePendingApprovalCount(perms.isAdmin).data ?? 0
 
   // "<Organization> - Book Meeting", from the session rather than the bundle.
   useDocumentTitle(user?.organization.name)
@@ -80,8 +83,10 @@ export function AppShell() {
       <aside className={navOpen ? `${s.sidebar} ${s.sidebarOpen}` : s.sidebar}>
         <div className={s.sidebarBrand}>
           <button className={s.brand} onClick={() => navigate('/')}>
-            <Building2 size={20} aria-hidden />
-            <span className={s.brandName}>{user.organization.name}</span>
+            <span className={s.brandMark}>
+              <Building2 size={18} aria-hidden />
+            </span>
+            <span className={s.brandName}>{APP_NAME}</span>
           </button>
           {/* Only reachable while the drawer is open, which is phone-only. */}
           <button
@@ -91,6 +96,11 @@ export function AppShell() {
           >
             <X size={18} aria-hidden />
           </button>
+        </div>
+
+        {/* Desktop: the location lives here; the top bar is for phones. */}
+        <div className={s.sidebarLocation}>
+          <LocationSwitcher variant="sidebar" />
         </div>
 
         <nav className={s.nav} aria-label="Main">
@@ -111,14 +121,18 @@ export function AppShell() {
           />
 
           {perms.isAdmin && (
+            <NavItem
+              to="/admin/approvals"
+              label="Approvals"
+              icon={<ClipboardCheck size={17} aria-hidden />}
+              badge={pending}
+            />
+          )}
+
+          {perms.isAdmin && (
             <>
               <p className={s.navHeading}>Admin</p>
               <NavItem to="/admin/rooms" label="Rooms" icon={<DoorOpen size={17} aria-hidden />} />
-              <NavItem
-                to="/admin/approvals"
-                label="Approvals"
-                icon={<ClipboardCheck size={17} aria-hidden />}
-              />
               {perms.isOwner && (
                 <NavItem
                   to="/admin/locations"
@@ -143,6 +157,17 @@ export function AppShell() {
           <p className={s.navHeading}>You</p>
           <NavItem to="/account" label="Account" icon={<User size={17} aria-hidden />} />
         </nav>
+
+        <div className={s.sidebarFoot}>
+          <UserMenu
+            variant="sidebar"
+            name={user.fullName}
+            email={user.email}
+            org={user.organization.name}
+            role={user.role}
+            onSignOut={() => void signOut()}
+          />
+        </div>
       </aside>
 
       <div className={s.frame}>
@@ -163,6 +188,7 @@ export function AppShell() {
           <UserMenu
             name={user.fullName}
             email={user.email}
+            org={user.organization.name}
             role={user.role}
             onSignOut={() => void signOut()}
           />
@@ -179,7 +205,81 @@ export function AppShell() {
           </Suspense>
         </main>
       </div>
+
+      {/*
+        Phone navigation: the four places people actually go, one thumb away.
+        The drawer stays for everything else (admin screens, location). Hidden
+        above 900px, where the sidebar is always on screen. Named "Quick links"
+        so the sidebar remains the only landmark called "Main".
+      */}
+      <nav className={s.tabbar} aria-label="Quick links">
+        <TabLink
+          to="/"
+          label="Calendar"
+          icon={<CalendarDays size={22} aria-hidden />}
+          alsoMatches={['/calendar']}
+        />
+        <TabLink to="/bookings" label="Bookings" icon={<CalendarRange size={22} aria-hidden />} />
+        {perms.isAdmin && (
+          <TabLink
+            to="/admin/approvals"
+            label="Approvals"
+            icon={<ClipboardCheck size={22} aria-hidden />}
+            badge={pending}
+          />
+        )}
+        <TabLink to="/account" label="Account" icon={<User size={22} aria-hidden />} />
+      </nav>
     </div>
+  )
+}
+
+/** True when `pathname` is `prefix` or beneath it. */
+function isUnder(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`)
+}
+
+/** A count for the nav: nothing at zero, and words for a screen reader. */
+function CountBadge({ count, className }: { count: number; className?: string }) {
+  if (count <= 0) return null
+  return (
+    <span className={className}>
+      <span aria-hidden>{count > 99 ? '99+' : count}</span>
+      <span className="visually-hidden"> {count} pending</span>
+    </span>
+  )
+}
+
+/** One bottom tab on a phone. Current page is marked by a bar AND colour AND aria-current. */
+function TabLink({
+  to,
+  label,
+  icon,
+  alsoMatches = [],
+  badge = 0,
+}: {
+  to: string
+  label: string
+  icon: ReactNode
+  alsoMatches?: string[]
+  badge?: number
+}) {
+  const { pathname } = useLocation()
+  const extra = alsoMatches.some(prefix => isUnder(pathname, prefix))
+
+  return (
+    <NavLink
+      to={to}
+      end={to === '/'}
+      className={({ isActive }) => (isActive || extra ? `${s.tab} ${s.tabActive}` : s.tab)}
+      aria-current={extra ? 'page' : undefined}
+    >
+      <span className={s.tabIcon}>
+        {icon}
+        <CountBadge count={badge} className={s.tabBadge} />
+      </span>
+      <span>{label}</span>
+    </NavLink>
   )
 }
 
@@ -195,17 +295,18 @@ function NavItem({
   label,
   icon,
   alsoMatches = [],
+  badge = 0,
 }: {
   to: string
   label: string
   icon: ReactNode
   /** Extra path prefixes that should also mark this item as current. */
   alsoMatches?: string[]
+  /** A pending count, shown at the end of the row when above zero. */
+  badge?: number
 }) {
   const { pathname } = useLocation()
-  const matchedElsewhere = alsoMatches.some(
-    prefix => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  )
+  const matchedElsewhere = alsoMatches.some(prefix => isUnder(pathname, prefix))
 
   return (
     <NavLink
@@ -218,11 +319,12 @@ function NavItem({
     >
       <span className={s.navIcon}>{icon}</span>
       <span>{label}</span>
+      <CountBadge count={badge} className={s.navBadge} />
     </NavLink>
   )
 }
 
-function LocationSwitcher() {
+function LocationSwitcher({ variant = 'topbar' }: { variant?: 'topbar' | 'sidebar' }) {
   const { locations, selectedId, select, isLoading } = useLocationScope()
   const navigate = useNavigate()
   const navigateToFind = () => navigate('/find?allLocations=true')
@@ -233,7 +335,7 @@ function LocationSwitcher() {
   // be noise. The name still appears, for context.
   if (locations.length === 1) {
     return (
-      <span className={s.singleLocation}>
+      <span className={variant === 'sidebar' ? s.singleLocationSidebar : s.singleLocation}>
         <MapPin size={14} aria-hidden /> {locations[0]!.name}
       </span>
     )
@@ -251,7 +353,7 @@ function LocationSwitcher() {
           which axe flags as label-content-name-mismatch. A visually hidden
           prefix gives "Location: Head Office" and keeps both.
         */}
-        <button className={s.switcher}>
+        <button className={variant === 'sidebar' ? s.switcherSidebar : s.switcher}>
           <MapPin size={14} aria-hidden />
           <span className="visually-hidden">Location: </span>
           <span className={s.switcherName}>{selected?.name ?? 'All locations'}</span>
@@ -293,14 +395,19 @@ function LocationSwitcher() {
 function UserMenu({
   name,
   email,
+  org,
   role,
   onSignOut,
+  variant = 'topbar',
 }: {
   name: string
   email: string
+  org: string
   role: string
   onSignOut: () => void
+  variant?: 'topbar' | 'sidebar'
 }) {
+  const inSidebar = variant === 'sidebar'
   const navigate = useNavigate()
   const initials = name
     .split(/\s+/)
@@ -318,8 +425,8 @@ function UserMenu({
           initials are decorative here because the name is right beside them;
           the hidden suffix only adds what the control does.
         */}
-        <button className={s.identity}>
-          <span className={s.avatar} aria-hidden>
+        <button className={inSidebar ? s.identityCard : s.identity}>
+          <span className={inSidebar ? s.avatarWarm : s.avatar} aria-hidden>
             {initials || <User size={15} />}
           </span>
           {/*
@@ -329,14 +436,21 @@ function UserMenu({
           */}
           <span className={s.identityText}>
             <span className={s.identityName}>{name}</span>
-            <span className={s.identityEmail}>{email}</span>
+            {/* The card shows the organization, as the design does; the email
+                is in the menu header and the top bar variant. */}
+            <span className={s.identityEmail}>{inSidebar ? org : email}</span>
           </span>
           <ChevronDown size={14} aria-hidden className={s.identityChevron} />
           <span className="visually-hidden"> account menu</span>
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className={s.menu} align="end" sideOffset={6}>
+        <DropdownMenu.Content
+          className={s.menu}
+          align={inSidebar ? 'start' : 'end'}
+          side={inSidebar ? 'top' : 'bottom'}
+          sideOffset={6}
+        >
           <div className={s.menuHeader}>
             <strong>{name}</strong>
             <span>{email}</span>
@@ -406,11 +520,29 @@ function ThemeChoice() {
   )
 }
 
-/** A centred container for the auth screens, which have no shell. */
+/**
+ * The sign-in family of screens (sign in, forgot and reset password, accept an
+ * invitation), which have no shell.
+ *
+ * Wide screens: a brand panel on the left, the form on the right. Under 900px
+ * the panel's pitch is dropped and the brand sits above the form. The brand is
+ * ONE element, placed by the grid in both layouts, so the product name is on
+ * the page exactly once (branding.spec.ts relies on that).
+ */
 export function CentredLayout({ children }: { children: ReactNode }) {
+  const orgName = usePublicInfo().data?.organizationName
   return (
-    <div className={s.centred}>
-      <div className={s.centredInner}>{children}</div>
+    <div className={s.authShell}>
+      <div className={s.authBrand}>
+        <span className={s.authLogo}>
+          <CalendarDays size={22} aria-hidden />
+        </span>
+        <span>{APP_NAME}</span>
+      </div>
+      <main className={s.authForm}>
+        <div className={s.centredInner}>{children}</div>
+      </main>
+      {orgName && <p className={s.authOrg}>{orgName}</p>}
     </div>
   )
 }

@@ -79,10 +79,10 @@ test.describe('finished meetings', () => {
     await goToDate(page, future)
     const row = page.getByRole('grid').first()
     const box = await row.boundingBox()
-    await row.click({ position: { x: box!.width * 0.4, y: box!.height / 2 } })
+    await row.click({ position: { x: box!.width / 2, y: box!.height * 0.4 } })
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Title').fill('Still to come')
-    await dialog.getByRole('button', { name: /^Book room$/ }).click()
+    await dialog.getByRole('button', { name: /^Confirm booking$/ }).click()
     await expect(page.getByRole('heading', { name: 'Still to come' })).toBeVisible()
 
     await goToDate(page, future)
@@ -94,6 +94,7 @@ test.describe('finished meetings', () => {
     await seedPastBooking('Last week standup')
     await signIn(page, ACCOUNTS.alice)
     await page.goto('/bookings')
+    await page.getByRole('tab', { name: /^Past/ }).click()
 
     const row = page.getByRole('link', { name: /Last week standup/ })
     await expect(row).toBeVisible()
@@ -104,6 +105,7 @@ test.describe('finished meetings', () => {
     await seedPastBooking('Last week standup')
     await signIn(page, ACCOUNTS.alice)
     await page.goto('/bookings')
+    await page.getByRole('tab', { name: /^Past/ }).click()
     await page.getByRole('link', { name: /Last week standup/ }).click()
 
     // The badge beside the status, not the word wherever it appears.

@@ -137,6 +137,66 @@ test.describe('E-09 mobile', () => {
     await expectNoHorizontalPageScroll(page)
   })
 
+  /**
+   * The bottom tab bar: the four places people actually go, one thumb away.
+   * The drawer still exists for everything else, so both must work.
+   */
+  test('the tab bar navigates, marks where you are, and is a touch target', async ({ page }) => {
+    await signIn(page, ACCOUNTS.alice)
+
+    const tabs = page.getByRole('navigation', { name: 'Quick links' })
+    await expect(tabs).toBeVisible()
+    // An employee has no approvals to give, so no tab for them.
+    await expect(tabs.getByRole('link')).toHaveText([/Calendar/, /Bookings/, /Account/])
+    await expect(tabs.getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page')
+
+    await tabs.getByRole('link', { name: 'Bookings' }).tap()
+    await expect(page).toHaveURL(/\/bookings/)
+    await expect(tabs.getByRole('link', { name: 'Bookings' })).toHaveAttribute('aria-current', 'page')
+    await expect(tabs.getByRole('link', { name: 'Calendar' })).not.toHaveAttribute('aria-current', 'page')
+
+    for (const link of await tabs.getByRole('link').all()) {
+      const box = (await link.boundingBox())!
+      expect(box.height, 'a tab should be at least 44px tall').toBeGreaterThanOrEqual(44)
+    }
+    await expectNoHorizontalPageScroll(page)
+  })
+
+  test('an admin gets an Approvals tab', async ({ page }) => {
+    await signIn(page, ACCOUNTS.admin)
+
+    const tabs = page.getByRole('navigation', { name: 'Quick links' })
+    await tabs.getByRole('link', { name: /^Approvals/ }).tap()
+
+    await expect(page).toHaveURL(/\/admin\/approvals/)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  })
+
+  /**
+   * The end of the page must not hide behind the fixed bar.
+   *
+   * Asserted as a guarantee, not by scrolling: most pages are short enough
+   * that they never reach the bar, so a scroll-and-measure test passes whether
+   * or not the clearance exists. The page's bottom padding has to be at least
+   * as tall as the bar, which is what makes the last line reachable on every
+   * page, tall or not.
+   */
+  test('the page leaves room for the tab bar', async ({ page }) => {
+    await signIn(page, ACCOUNTS.alice)
+    await page.goto('/bookings')
+    // The shell renders nothing until the session is confirmed.
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+    const { clearance, barHeight } = await page.evaluate(() => ({
+      clearance: parseFloat(getComputedStyle(document.querySelector('main')!).paddingBottom),
+      barHeight: document.querySelector('nav[aria-label="Quick links"]')!.getBoundingClientRect()
+        .height,
+    }))
+
+    expect(barHeight).toBeGreaterThan(0)
+    expect(clearance, 'bottom padding should clear the tab bar').toBeGreaterThanOrEqual(barHeight)
+  })
+
   /** E-09 proper: the whole booking flow, by touch, at phone width. */
   test('a booking can be made by touch', async ({ page }) => {
     await signIn(page, ACCOUNTS.alice)
@@ -152,7 +212,7 @@ test.describe('E-09 mobile', () => {
      */
     const box = await row.boundingBox()
     expect(box).not.toBeNull()
-    await row.tap({ position: { x: box!.width * 0.4, y: box!.height / 2 } })
+    await row.tap({ position: { x: box!.width / 2, y: box!.height * 0.4 } })
 
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
@@ -166,7 +226,7 @@ test.describe('E-09 mobile', () => {
     )
 
     await dialog.getByLabel('Title').fill('Booked on a phone')
-    const submit = dialog.getByRole('button', { name: /^Book room$/ })
+    const submit = dialog.getByRole('button', { name: /^Confirm booking$/ })
     await expect(submit).toBeVisible()
     await submit.tap()
 
@@ -175,32 +235,25 @@ test.describe('E-09 mobile', () => {
   })
 
   /**
-   * The calendar scrolls WITHIN its container.
+   * One room at a time.
    *
-   * This is the distinction the whole mobile layout rests on: a day of
-   * fifteen-minute slots cannot fit 390 px, so the grid scrolls and the page
-   * does not.
+   * Four room columns cannot share 390 px, so the phone shows the chosen room
+   * full width (rooms are picked from the chips above it) and the page scrolls
+   * down the day. Nothing scrolls sideways.
    */
-  test('the calendar scrolls inside itself, not the page', async ({ page }) => {
+  test('the phone shows one room at a time, chosen from chips', async ({ page }) => {
     await signIn(page, ACCOUNTS.alice)
     await goToDate(page, DAY)
 
-    const scrollable = await page.evaluate(() => {
-      const grid = document.querySelector('[role="grid"]')
-      if (!grid) return null
-      // Walk up for the element that actually carries the overflow.
-      let el: HTMLElement | null = grid.parentElement
-      while (el && el !== document.body) {
-        if (el.scrollWidth > el.clientWidth + 2) {
-          return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }
-        }
-        el = el.parentElement
-      }
-      return null
-    })
+    await expect(page.getByRole('grid')).toHaveCount(1)
+    const first = await page.getByRole('grid').getAttribute('aria-label')
 
-    expect(scrollable, 'the grid should sit in a horizontally scrollable container').not.toBeNull()
-    expect(scrollable!.scrollWidth).toBeGreaterThan(scrollable!.clientWidth)
+    const chips = page.getByRole('group', { name: 'Room' }).getByRole('button')
+    expect(await chips.count()).toBeGreaterThan(1)
+    await chips.nth(1).click()
+    await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(async () => page.getByRole('grid').getAttribute('aria-label')).not.toBe(first)
+
     await expectNoHorizontalPageScroll(page)
   })
 
@@ -234,6 +287,13 @@ test.describe('E-09 mobile', () => {
     for (const path of ['/admin/rooms', '/admin/locations', '/admin/users', '/admin/approvals']) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      /*
+       * Measure once the data and the table are in, not at the first heading.
+       * An earlier version measured immediately and passed while the finished
+       * page was 250-290px wider than the phone: the cause (screen-reader text
+       * escaping the table's scroll box) only exists once rows are rendered.
+       */
+      await page.waitForLoadState('networkidle')
       await expectNoHorizontalPageScroll(page, path)
     }
   })
@@ -255,7 +315,7 @@ test.describe('stacking', () => {
 
     const row = page.getByRole('grid').first()
     const box = await row.boundingBox()
-    await row.tap({ position: { x: box!.width * 0.4, y: box!.height / 2 } })
+    await row.tap({ position: { x: box!.width / 2, y: box!.height * 0.4 } })
 
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
