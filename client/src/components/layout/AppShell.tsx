@@ -39,7 +39,7 @@ import {
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 
-import { usePendingApprovalCount } from '../../api/hooks.js'
+import { usePendingApprovalCount, usePublicInfo } from '../../api/hooks.js'
 import { useAuth, usePermissions } from '../../auth/AuthProvider.js'
 import { APP_NAME, useDocumentTitle } from '../../hooks/useDocumentTitle.js'
 import { useLocationScope } from '../../hooks/useLocationScope.js'
@@ -530,24 +530,19 @@ function ThemeChoice() {
  * the page exactly once (branding.spec.ts relies on that).
  */
 export function CentredLayout({ children }: { children: ReactNode }) {
+  const orgName = usePublicInfo().data?.organizationName
   return (
     <div className={s.authShell}>
-      <span className={s.authPanelBg} aria-hidden />
       <div className={s.authBrand}>
-        <Building2 size={22} aria-hidden />
+        <span className={s.authLogo}>
+          <CalendarDays size={22} aria-hidden />
+        </span>
         <span>{APP_NAME}</span>
-      </div>
-      <div className={s.authPitch}>
-        <p className={s.authPitchHead}>Find a room, book it, and get on with your day.</p>
-        <ul className={s.authPitchList}>
-          <li>See at a glance which rooms are free right now.</li>
-          <li>Book in a few taps, from your phone or your desk.</li>
-          <li>Every booking arrives in your calendar.</li>
-        </ul>
       </div>
       <main className={s.authForm}>
         <div className={s.centredInner}>{children}</div>
       </main>
+      {orgName && <p className={s.authOrg}>{orgName}</p>}
     </div>
   )
 }

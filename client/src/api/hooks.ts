@@ -101,6 +101,15 @@ interface Envelope<T> {
 // Keys
 // ---------------------------------------------------------------------------
 
+export function usePublicInfo() {
+  return useQuery({
+    queryKey: ['public'] as const,
+    queryFn: () => api.get<{ organizationName: string | null }>('/public', { allowUnauthenticated: true }),
+    retry: false,
+    staleTime: 60 * 60_000,
+  })
+}
+
 export const keys = {
   me: ['auth', 'me'] as const,
   locations: (opts?: { includeInactive?: boolean }) => ['locations', opts ?? {}] as const,

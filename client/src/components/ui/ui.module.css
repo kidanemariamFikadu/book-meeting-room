@@ -794,3 +794,23 @@
   min-width: var(--tap-target);
   min-height: var(--tap-target);
 }
+
+/* A slim, themed scrollbar inside the panel and sheet, not the system's heavy one. */
+.modalPanel .modalBody,
+.modalSheet .modalBody {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+.modalPanel .modalBody::-webkit-scrollbar,
+.modalSheet .modalBody::-webkit-scrollbar {
+  width: 8px;
+}
+.modalPanel .modalBody::-webkit-scrollbar-thumb,
+.modalSheet .modalBody::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: var(--radius-pill);
+}
+.modalPanel .modalBody::-webkit-scrollbar-track,
+.modalSheet .modalBody::-webkit-scrollbar-track {
+  background: transparent;
+}

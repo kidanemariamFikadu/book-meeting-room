@@ -1,5 +1,5 @@
 /**
- * The split sign-in layout, and the screens that share it.
+ * The centred sign-in layout, and the screens that share it.
  *
  * Specification: docs/17-ui-upgrade-plan.md, Phase 6.
  */
@@ -24,17 +24,21 @@ async function serious(page: import('@playwright/test').Page) {
 }
 
 test.describe('sign-in layout (desktop)', () => {
-  test('a brand panel sits beside the form, and the name appears once', async ({ page }) => {
+  test('the brand sits above the form, and the name appears once', async ({ page }) => {
     await page.goto('/login')
-    await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
-    await expect(page.getByText('Find a room, book it, and get on with your day.')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeVisible()
 
     // The product name is on the page exactly once (the brand is one element in both layouts).
     await expect(page.getByText('Book Meeting', { exact: true })).toHaveCount(1)
 
     const brand = (await page.getByText('Book Meeting', { exact: true }).boundingBox())!
     const form = (await page.getByRole('main').boundingBox())!
-    expect(brand.x + brand.width, 'brand is left of the form').toBeLessThanOrEqual(form.x)
+    expect(brand.y + brand.height, 'brand is above the form').toBeLessThanOrEqual(form.y + 1)
+  })
+
+  test('the organization name is shown under the form', async ({ page }) => {
+    await page.goto('/login')
+    await expect(page.getByText('Acme Corp', { exact: true })).toBeVisible()
   })
 
   test('the form is inside a main landmark', async ({ page }) => {
@@ -57,12 +61,11 @@ test.describe('sign-in layout (desktop)', () => {
 test.describe('sign-in layout (phone)', () => {
   test.use({ viewport: { width: 390, height: 780 }, hasTouch: true })
 
-  test('the pitch is dropped, the brand stays above the form, nothing scrolls sideways', async ({
+  test('the brand stays above the form, nothing scrolls sideways', async ({
     page,
   }) => {
     await page.goto('/login')
-    await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
-    await expect(page.getByText('Find a room, book it, and get on with your day.')).toBeHidden()
+    await expect(page.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeVisible()
 
     const brand = (await page.getByText('Book Meeting', { exact: true }).boundingBox())!
     const form = (await page.getByRole('main').boundingBox())!

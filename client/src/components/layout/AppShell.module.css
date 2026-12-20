@@ -526,82 +526,62 @@
 }
 
 /* ---- Mobile ---- */
-/*
- * Split sign-in layout. Three grid items plus the form; the brand and pitch sit
- * over a decorative panel background in the left column.
- */
+/* Sign-in: one centred column under a thin brand line. */
 .authShell {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  grid-template-areas:
-    'brand form'
-    'pitch form';
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  align-items: center;
+  justify-content: center;
   min-height: 100dvh;
-}
-.authPanelBg {
-  grid-area: 1 / 1 / 3 / 2;
-  background: var(--color-accent);
+  padding: var(--space-8) var(--space-4);
+  background: var(--color-surface);
+  border-top: 6px solid var(--color-accent);
 }
 .authBrand {
-  grid-area: brand;
   display: flex;
+  flex-direction: column;
   gap: var(--space-3);
   align-items: center;
-  padding: var(--space-8) var(--space-8) 0;
-  font-size: var(--text-lg);
-  font-weight: 650;
-  color: var(--color-on-fill);
-}
-.authPitch {
-  grid-area: pitch;
-  align-self: center;
-  max-width: 30rem;
-  padding: var(--space-6) var(--space-8) var(--space-8);
-  color: var(--color-on-fill);
-}
-.authPitchHead {
-  margin: 0 0 var(--space-5);
-  font-size: var(--text-xl);
-  font-weight: 650;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
-}
-.authPitchList {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding-left: var(--space-5);
   font-size: var(--text-base);
+  font-weight: 700;
+  color: var(--color-text);
 }
-.authForm {
-  grid-area: form;
+.authLogo {
   display: grid;
   place-items: center;
-  padding: var(--space-6) var(--space-4);
+  width: 44px;
+  height: 44px;
+  color: #fff;
+  background: #1e8238;
+  border-radius: var(--radius-lg);
 }
-
-@media (max-width: 900px) {
-  .authShell {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-      'brand'
-      'form';
-  }
-  .authPanelBg {
-    grid-area: brand;
-  }
-  .authPitch {
-    display: none;
-  }
-  .authBrand {
-    padding: var(--space-4);
-  }
+.authOrg {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+.authForm {
+  display: grid;
+  width: 100%;
+  place-items: center;
 }
 .centredInner {
   width: 100%;
   max-width: 24rem;
+}
+/* On the split sign-in the form sits on the page, not in a box. */
+.authForm .centredInner > :first-child {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.authForm h1 {
+  text-align: center;
+}
+.authForm h1 + p {
+  text-align: center;
 }
 
 /* ---- Who you are signed in as ---- */

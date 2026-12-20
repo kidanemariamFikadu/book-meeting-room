@@ -61,6 +61,9 @@ export const schema = z
     SMTP_USER: z.string().optional(),
     SMTP_PASS: z.string().optional(),
     MAIL_FROM_NAME: z.string().default('Book Meeting Room'),
+    // Shown on the sign-in page, where nobody is authenticated yet and the
+    // database cannot be asked. Optional: omit it and the page shows none.
+    ORG_NAME: z.string().trim().max(80).optional(),
     MAIL_FROM_ADDRESS: z.string().email().default('rooms@example.com'),
 
     WORKERS_ENABLED: bool(true),

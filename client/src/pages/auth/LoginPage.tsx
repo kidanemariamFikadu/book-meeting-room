@@ -66,8 +66,8 @@ export function LoginPage() {
 
   return (
     <Card>
-      <h1 className={s.title}>Sign in</h1>
-      <p className={s.lede}>Book a meeting room at your organization.</p>
+      <h1 className={s.title}>Welcome back</h1>
+      <p className={s.lede}>Sign in with your work email.</p>
 
       {errors.root && (
         <div className={s.notice}>

@@ -51,6 +51,7 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Book Meeting Room}
+      ORG_NAME: ${ORG_NAME:-}
       MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?set MAIL_FROM_ADDRESS}
 
       # Workers run in this instance. If you ever run a SECOND app container

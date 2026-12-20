@@ -26,6 +26,7 @@ half-configured state where, for example, email silently does not send.
 | `SMTP_SECURE` | `false` | `true` for port 465 implicit TLS |
 | `SMTP_USER` / `SMTP_PASS` | | Omit both for an unauthenticated internal relay |
 | `MAIL_FROM_NAME` | `Acme Rooms` | |
+| `ORG_NAME` | `Acme Corp` | Optional. Shown under the sign-in form, served by the public `GET /api/v1/public` endpoint. Leave empty to show none |
 | `MAIL_FROM_ADDRESS` | `rooms@acme.com` | Must be a domain with SPF/DKIM configured |
 | `MAIL_REPLY_TO` | | Optional global fallback; booking mail sets the organizer instead |
 
