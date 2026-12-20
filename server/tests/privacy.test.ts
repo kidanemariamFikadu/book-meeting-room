@@ -25,9 +25,11 @@ let admin: Client
 let owner: Client
 let londonAdmin: Client
 
+// A Tuesday, one to two weeks out. The seeded rooms are closed at weekends, so a
+// fixed offset from today fails whenever it happens to land on a Saturday or Sunday.
 const DAY = (() => {
   const d = new Date()
-  d.setUTCDate(d.getUTCDate() + 14)
+  d.setUTCDate(d.getUTCDate() + (((2 - d.getUTCDay() + 7) % 7) || 7) + 7)
   return d.toISOString().slice(0, 10)
 })()
 
