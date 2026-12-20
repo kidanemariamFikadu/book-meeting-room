@@ -41,22 +41,23 @@ const FONT = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
 const COLOR = {
   page: '#f6f7f9',
   surface: '#ffffff',
+  tint: '#f1f4f2',
   border: '#d9dde5',
   text: '#11161f',
   muted: '#5b6471',
-  subtle: '#828b99',
-  accent: '#2f5fd0',
+  subtle: '#6b7482',
+  accent: '#1e8238',
 } as const
 
 export const style = {
-  heading: `margin:0;font:600 17px/1.4 ${FONT};color:${COLOR.text}`,
+  heading: `margin:0;font:700 21px/1.3 ${FONT};color:${COLOR.text}`,
   body: `margin:12px 0 0;font:400 15px/1.55 ${FONT};color:${COLOR.text}`,
   muted: `margin:12px 0 0;font:400 13px/1.5 ${FONT};color:${COLOR.muted}`,
   label: `padding:6px 16px 6px 0;font:400 14px/1.5 ${FONT};color:${COLOR.muted};white-space:nowrap;vertical-align:top`,
   value: `padding:6px 0;font:600 14px/1.5 ${FONT};color:${COLOR.text}`,
   strike: `padding:6px 16px 6px 0;font:400 14px/1.5 ${FONT};color:${COLOR.subtle};text-decoration:line-through`,
   columnHead: `padding:0 16px 4px 0;font:600 11px/1.4 ${FONT};color:${COLOR.subtle};text-transform:uppercase;letter-spacing:0.04em`,
-  quote: `margin:8px 0 0;padding:8px 0 8px 12px;border-left:3px solid ${COLOR.border};font:400 14px/1.55 ${FONT};color:${COLOR.muted}`,
+  quote: `margin:8px 0 0;padding:8px 0 8px 12px;border-left:3px solid ${COLOR.accent};font:400 14px/1.55 ${FONT};color:${COLOR.muted}`,
 } as const
 
 /** A details row for the card. */
@@ -78,7 +79,13 @@ export function compareRow(label: string, before: string, after: string): string
 
 export function table(rows: string): string {
   if (!rows.trim()) return ''
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0 0">${rows}</table>`
+  // The details sit in a tinted panel, like the detail tiles in the app.
+  return (
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 0">` +
+    `<tr><td bgcolor="${COLOR.tint}" style="padding:10px 16px;background:${COLOR.tint};border:1px solid ${COLOR.border};border-radius:10px">` +
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0">${rows}</table>` +
+    `</td></tr></table>`
+  )
 }
 
 /**
@@ -92,8 +99,8 @@ export function button(url: string | undefined | null, label: string): string {
   if (!url) return ''
   return (
     `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 0">` +
-    `<tr><td align="center" bgcolor="${COLOR.accent}" style="border-radius:6px">` +
-    `<a href="${esc(url)}" style="display:inline-block;padding:12px 22px;font:600 14px/1 ${FONT};color:#ffffff;text-decoration:none;border-radius:6px">${esc(label)}</a>` +
+    `<tr><td align="center" bgcolor="${COLOR.accent}" style="border-radius:10px">` +
+    `<a href="${esc(url)}" style="display:inline-block;padding:14px 26px;font:700 15px/1 ${FONT};color:#ffffff;text-decoration:none;border-radius:10px">${esc(label)}</a>` +
     `</td></tr></table>`
   )
 }
@@ -113,7 +120,10 @@ export function quote(reason: string | null | undefined, who?: string | null): s
  * The outer table with a background colour is what gives a consistent page
  * colour in clients that ignore styles on <body>.
  */
-export function layout(body: string): string {
+export function layout(
+  body: string,
+  footer = 'You are receiving this because you are involved in this room booking.',
+): string {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -128,19 +138,19 @@ export function layout(body: string): string {
 
     <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px">
       <tr>
-        <td style="padding:18px 24px;background:${COLOR.surface};border:1px solid ${COLOR.border};border-bottom:0;border-radius:10px 10px 0 0">
-          <span style="font:700 15px/1 ${FONT};color:${COLOR.accent}">${esc(config.MAIL_FROM_NAME)}</span>
+        <td style="padding:20px 24px 16px;background:${COLOR.surface};border:1px solid ${COLOR.border};border-top:6px solid ${COLOR.accent};border-bottom:0;border-radius:12px 12px 0 0">
+          <span style="font:700 16px/1 ${FONT};color:${COLOR.text}">${esc(config.MAIL_FROM_NAME)}</span>
         </td>
       </tr>
       <tr>
-        <td style="padding:24px;background:${COLOR.surface};border:1px solid ${COLOR.border};border-radius:0 0 10px 10px">
+        <td style="padding:24px 24px 28px;background:${COLOR.surface};border:1px solid ${COLOR.border};border-radius:0 0 12px 12px">
           ${body}
         </td>
       </tr>
       <tr>
         <td style="padding:16px 24px">
           <p style="margin:0;font:400 12px/1.5 ${FONT};color:${COLOR.subtle}">
-            You are receiving this because you are involved in this room booking.
+            ${esc(footer)}
           </p>
         </td>
       </tr>
@@ -150,4 +160,24 @@ export function layout(body: string): string {
 </table>
 </body>
 </html>`
+}
+
+/**
+ * An account email (invitation, password reset): a heading, a few paragraphs,
+ * an optional button, and small print. Same shell as the booking emails.
+ */
+export function accountMessage(opts: {
+  heading: string
+  paragraphs: string[]
+  buttonUrl?: string
+  buttonLabel?: string
+  small?: string[]
+}): string {
+  return layout(
+    `<h1 style="${style.heading}">${esc(opts.heading)}</h1>` +
+      opts.paragraphs.map(p => `<p style="${style.body}">${esc(p)}</p>`).join('') +
+      button(opts.buttonUrl, opts.buttonLabel ?? 'Continue') +
+      (opts.small ?? []).map(p => `<p style="${style.muted}">${esc(p)}</p>`).join(''),
+    'You are receiving this because of your account on this room booking system.',
+  )
 }

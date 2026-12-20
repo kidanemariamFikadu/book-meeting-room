@@ -700,15 +700,19 @@ async function queueBookingEmails(
     ...extra,
   }
 
-  const recipients: Array<{ email: string; name: string | null }> = [
-    { email: booking.organizer.email, name: booking.organizer.fullName },
+  const recipients: Array<{ email: string; name: string | null; template: string }> = [
+    { email: booking.organizer.email, name: booking.organizer.fullName, template },
   ]
+
+  // A guest is told they have been invited, not that "your booking is confirmed".
+  const guestTemplate = template === 'booking_confirmed' ? 'booking_invitation' : template
 
   // D6: attendees receive nothing in v1 unless the organization opts in. The
   // templates exist and are tested; this is a settings gate, not a gap.
   if (ctx.notifyAttendees) {
     for (const a of booking.attendees) {
-      if (a.email !== booking.organizer.email) recipients.push({ email: a.email, name: a.displayName })
+      if (a.email !== booking.organizer.email)
+        recipients.push({ email: a.email, name: a.displayName, template: guestTemplate })
     }
   }
 
@@ -716,15 +720,15 @@ async function queueBookingEmails(
     data: recipients.map(r => ({
       organizationId: booking.organizationId,
       bookingId: booking.id,
-      template,
+      template: r.template,
       toEmail: r.email,
       toName: r.name,
-      subject: subjectFor(template, booking.title, booking.room.name, when),
+      subject: subjectFor(r.template, booking.title, booking.room.name, when),
       payload: payload as Prisma.InputJsonValue,
       // Decides whether the worker attaches a calendar invitation, and whether
       // it adds the entry or withdraws it. Without this the message goes out
       // with no .ics at all and the meeting never reaches anyone's calendar.
-      icsMethod: icsMethodFor(template),
+      icsMethod: icsMethodFor(r.template),
     })),
   })
 }
@@ -789,6 +793,8 @@ function subjectFor(template: string, title: string, room: string, when: string)
     // reads, so it must not promise a room that is still awaiting approval.
     case 'booking_pending':
       return `Requested: ${title} - ${room}, ${when}`
+    case 'booking_invitation':
+      return `Invitation: ${title} - ${room}, ${when}`
     case 'booking_moved':
       return `Moved: ${title} - now ${room}, ${when}`
     case 'booking_cancelled':

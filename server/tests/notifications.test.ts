@@ -110,6 +110,30 @@ describe('queueing', () => {
     expect(new Set(rows.map(r => r.toEmail)).size).toBe(3)
   })
 
+  it('invites guests rather than telling them their booking is confirmed', async () => {
+    await prisma.orgSettings.update({
+      where: { organizationId: fx.orgId },
+      data: { notifyAttendees: true },
+    })
+
+    const res = await employee.post('/api/v1/bookings', {
+      roomId: fx.hqRoomId,
+      title: 'Guest invite',
+      startsAt: at(`${DAY}T09:00`),
+      endsAt: at(`${DAY}T10:00`),
+      attendees: [{ email: 'guest@external.test' }],
+    })
+    const rows = await prisma.emailOutbox.findMany({ where: { bookingId: res.body.data.id } })
+
+    const guest = rows.find(r => r.toEmail === 'guest@external.test')!
+    expect(guest.template).toBe('booking_invitation')
+    expect(guest.subject).toMatch(/^Invitation:/)
+    expect(guest.icsMethod).toBe('REQUEST')
+
+    const organizer = rows.find(r => r.toEmail !== 'guest@external.test')!
+    expect(organizer.template).toBe('booking_confirmed')
+  })
+
   it('stores the subject at queue time so the log cannot drift', async () => {
     const id = await aBooking('Quarterly review')
     const row = await prisma.emailOutbox.findFirstOrThrow({ where: { bookingId: id } })
