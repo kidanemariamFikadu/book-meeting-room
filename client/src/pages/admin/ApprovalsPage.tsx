@@ -8,7 +8,7 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Check, Clock, UserCheck, X } from 'lucide-react'
+import { AlertTriangle, Check, Clock, UserCheck } from 'lucide-react'
 import { useState } from 'react'
 
 import { timeInZone } from '@book-meeting-room/shared'
@@ -23,7 +23,6 @@ import {
   ErrorNotice,
   Field,
   Modal,
-  PageHeader,
   Select,
   Skeleton,
   StatusPill,
@@ -85,6 +84,7 @@ export function ApprovalsPage() {
     onSuccess: invalidate,
   })
 
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [rejecting, setRejecting] = useState<PendingRequest | null>(null)
   const [moving, setMoving] = useState<PendingRequest | null>(null)
 
@@ -100,17 +100,19 @@ export function ApprovalsPage() {
 
   const requests = queue.data ?? []
   const urgent = requests.filter(r => hoursLeft(r) !== null && hoursLeft(r)! <= 2).length
+  // The detail panel shows one request; the first until someone picks another.
+  const current = requests.find(r => r.id === selectedId) ?? requests[0]
 
   return (
     <>
-      <PageHeader
-        title="Pending approvals"
-        description={
-          requests.length > 0
-            ? `${requests.length} waiting. Each request holds its room, and lapses if nobody responds.`
-            : 'Each request holds its room while it waits, and lapses if nobody responds.'
-        }
-      />
+      <header className={s.approvalsHeader}>
+        <h1 className={s.approvalsTitle}>Approvals</h1>
+        <p className={s.approvalsSub}>
+          {requests.length > 0
+            ? `${requests.length} ${requests.length === 1 ? 'request' : 'requests'} waiting for you. Soonest to lapse first.`
+            : 'Each request holds its room while it waits, and lapses if nobody responds.'}
+        </p>
+      </header>
 
       {/* Lead with what is about to lapse rather than making an admin work it
           out from timestamps. */}
@@ -134,87 +136,107 @@ export function ApprovalsPage() {
         </Card>
       )}
 
-      <div className={s.list}>
-        {requests.map(req => {
-          const tz = req.room.location.timezone
-          const left = hoursLeft(req)
+      {requests.length > 0 && current && (
+        <div className={s.approvalsLayout}>
+          <ul className={s.requestList} aria-label="Requests waiting">
+            {requests.map(req => {
+              const tz = req.room.location.timezone
+              const left = hoursLeft(req)
+              const on = req.id === current.id
+              return (
+                <li key={req.id}>
+                  <button
+                    type="button"
+                    className={on ? `${s.requestCard} ${s.requestCardOn}` : s.requestCard}
+                    aria-pressed={on}
+                    onClick={() => setSelectedId(req.id)}
+                  >
+                    <span className={s.requestAvatar}>
+                      <Avatar name={req.organizer.fullName} />
+                    </span>
+                    <span className={s.requestBody}>
+                      <span className={s.requestTop}>
+                        <span className={s.requestTitle}>{req.title}</span>
+                        <span className={s.requestAgo}>{ago(req.createdAt)}</span>
+                      </span>
+                      <span className={s.requestMeta}>
+                        {req.organizer.fullName} · {req.room.name} · {whenLabel(req, tz)}
+                      </span>
+                      <span className={s.requestPills}>
+                        {left !== null && (
+                          <StatusPill tone={left <= 2 ? 'warning' : 'neutral'}>
+                            <Clock size={12} aria-hidden />
+                            {/* The word, not just the colour, carries the urgency. */}
+                            {left <= 0 ? 'lapsing now' : `lapses in ${formatLeft(left)}`}
+                          </StatusPill>
+                        )}
+                        {req.isNamedApprover && (
+                          <StatusPill tone="pending">
+                            <UserCheck size={11} aria-hidden /> yours to decide
+                          </StatusPill>
+                        )}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
 
-          return (
-            <Card key={req.id} className={s.approvalCard}>
-              <div className={s.approvalHead}>
-                {left !== null && (
-                  <StatusPill tone={left <= 2 ? 'warning' : 'neutral'}>
-                    <Clock size={12} aria-hidden />
-                    {/* The word, not just the colour, carries the urgency. */}
-                    {left <= 0 ? 'lapsing now' : `lapses in ${formatLeft(left)}`}
-                  </StatusPill>
-                )}
-                {req.isNamedApprover && (
-                  <StatusPill tone="pending">
-                    <UserCheck size={11} aria-hidden /> yours to decide
-                  </StatusPill>
-                )}
-              </div>
+          <aside className={s.requestDetail} aria-label="Request details">
+            <p className={s.eyebrow}>Request</p>
+            <h2 className={s.detailTitle}>{current.title}</h2>
+            <p className={s.detailSub}>Requested by {current.organizer.fullName}</p>
 
-              <h2 className={s.approvalTitle}>{req.title}</h2>
-
-              <p className={s.approvalMeta}>
-                <span className={s.swatch} style={{ background: req.room.colour }} aria-hidden />
-                <strong>{req.room.name}</strong>
-                {req.room.floor ? `, ${req.room.floor}` : ''} · {req.room.location.name}
-              </p>
-
-              <p className={s.approvalMeta}>
-                {new Intl.DateTimeFormat('en-GB', {
-                  timeZone: tz,
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'long',
-                }).format(new Date(req.startsAt))}
-                , {timeInZone(new Date(req.startsAt), tz)}–{timeInZone(new Date(req.endsAt), tz)}
-              </p>
-
-              <p className={s.approvalMeta}>
-                <Avatar name={req.organizer.fullName} size="sm" />
-                <span>
-                  Asked for by <strong>{req.organizer.fullName}</strong>
+            <div className={s.detailTiles}>
+              <div className={s.tile}>
+                <span className={s.tileLabel}>When</span>
+                <span className={s.tileValue}>
+                  {whenLabel(current, current.room.location.timezone)}
                 </span>
-              </p>
-
-              {req.approvalNote && <blockquote className={s.approvalNote}>{req.approvalNote}</blockquote>}
-
-              <div className={s.approvalActions}>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  loading={approve.isPending}
-                  onClick={async () => {
-                    try {
-                      await approve.mutateAsync({ id: req.id })
-                      toast.show(`Approved — ${req.organizer.fullName} has been emailed`)
-                    } catch (err) {
-                      toast.show(
-                        err instanceof ApiError ? err.message : 'Could not approve',
-                        'error',
-                      )
-                    }
-                  }}
-                >
-                  <Check size={14} aria-hidden /> Approve
-                </Button>
-
-                <Button size="sm" onClick={() => setMoving(req)}>
-                  Approve in another room
-                </Button>
-
-                <Button size="sm" variant="ghost" onClick={() => setRejecting(req)}>
-                  <X size={14} aria-hidden /> Reject…
-                </Button>
               </div>
-            </Card>
-          )
-        })}
-      </div>
+              <div className={s.tile}>
+                <span className={s.tileLabel}>Room</span>
+                <span className={s.tileValue}>
+                  {current.room.name}, {current.room.capacity} people
+                </span>
+              </div>
+            </div>
+
+            <p className={s.heldNote}>
+              <Check size={16} aria-hidden /> This request is holding the slot, so nothing else can
+              take it while you decide.
+            </p>
+
+            {current.approvalNote && (
+              <blockquote className={s.approvalNote}>{current.approvalNote}</blockquote>
+            )}
+
+            <div className={s.detailActions}>
+              <Button variant="danger" onClick={() => setRejecting(current)}>
+                Decline…
+              </Button>
+              <Button
+                variant="primary"
+                loading={approve.isPending}
+                onClick={async () => {
+                  try {
+                    await approve.mutateAsync({ id: current.id })
+                    toast.show(`Approved — ${current.organizer.fullName} has been emailed`)
+                  } catch (err) {
+                    toast.show(err instanceof ApiError ? err.message : 'Could not approve', 'error')
+                  }
+                }}
+              >
+                Approve
+              </Button>
+            </div>
+            <button type="button" className={s.linkButton} onClick={() => setMoving(current)}>
+              Approve in another room
+            </button>
+          </aside>
+        </div>
+      )}
 
       {rejecting && (
         <RejectDialog
@@ -224,10 +246,10 @@ export function ApprovalsPage() {
           onReject={async reason => {
             try {
               await reject.mutateAsync({ id: rejecting.id, reason })
-              toast.show(`Rejected — ${rejecting.organizer.fullName} has been told why`)
+              toast.show(`Declined — ${rejecting.organizer.fullName} has been told why`)
               setRejecting(null)
             } catch (err) {
-              toast.show(err instanceof ApiError ? err.message : 'Could not reject', 'error')
+              toast.show(err instanceof ApiError ? err.message : 'Could not decline', 'error')
             }
           }}
         />
@@ -271,7 +293,7 @@ function RejectDialog({
     <Modal
       open
       onOpenChange={open => !open && onClose()}
-      title={`Reject "${request.title}"?`}
+      title={`Decline "${request.title}"?`}
       footer={
         <>
           <Button onClick={onClose}>Keep waiting</Button>
@@ -281,7 +303,7 @@ function RejectDialog({
             disabled={!valid}
             onClick={() => onReject(reason.trim())}
           >
-            Reject request
+            Decline request
           </Button>
         </>
       }
@@ -375,4 +397,26 @@ function formatLeft(hours: number): string {
   if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} min`
   if (hours < 24) return `${Math.round(hours)}h`
   return `${Math.round(hours / 24)} days`
+}
+
+/** "2 h ago", "Yesterday", "3 days ago": when the request came in. */
+function ago(iso: string): string {
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000))
+  if (minutes < 60) return `${Math.max(1, minutes)} min ago`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `${hours} h ago`
+  const days = Math.round(hours / 24)
+  return days === 1 ? 'Yesterday' : `${days} days ago`
+}
+
+/** "Mon 21 Dec, 14:00 to 15:00" in the room's own zone. */
+function whenLabel(req: PendingRequest, tz: string): string {
+  const day = new Intl.DateTimeFormat('en-GB', {
+    timeZone: tz,
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).format(new Date(req.startsAt))
+  const range = `${timeInZone(new Date(req.startsAt), tz)} to ${timeInZone(new Date(req.endsAt), tz)}`
+  return `${day}, ${range}`
 }

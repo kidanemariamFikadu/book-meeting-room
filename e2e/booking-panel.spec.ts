@@ -26,10 +26,9 @@ test.describe('booking panel (desktop)', () => {
 
     // Beside the grid, not over it: no overlay, and the grid does not sit under the panel.
     const panelBox = (await dialog.boundingBox())!
-    // The page's own controls (the date picker sits at the right of the calendar's column)
-    // end before the panel starts. The grid track itself is wider than what is visible.
-    const pickerBox = (await page.getByLabel('Choose a date').boundingBox())!
-    expect(pickerBox.x + pickerBox.width, 'the calendar column should end before the panel').toBeLessThanOrEqual(
+    // The schedule card ends before the panel starts.
+    const cardBox = (await page.getByRole('region', { name: 'Day schedule' }).boundingBox())!
+    expect(cardBox.x + cardBox.width, 'the calendar column should end before the panel').toBeLessThanOrEqual(
       panelBox.x + 1,
     )
 
@@ -55,20 +54,26 @@ test.describe('booking panel (desktop)', () => {
     await expect(page.getByRole('grid', { name: /^Boardroom,/ })).toBeFocused()
   })
 
-  test('a length chip sets the end time, and Custom shows when it is neither', async ({ page }) => {
+  test('a click books an hour; a length chip changes it; Custom opens the time fields', async ({ page }) => {
     await signIn(page, ACCOUNTS.alice)
     await goToDate(page, DAY)
     await clickSlot(page, page.getByRole('grid', { name: /^Boardroom,/ }), 0.3)
 
     const dialog = page.getByRole('dialog', { name: 'New booking' })
     const hour = dialog.getByRole('button', { name: '1 hour' })
-    await hour.click()
+    // One click on an empty slot reaches an hour, as in the design.
     await expect(hour).toHaveAttribute('aria-pressed', 'true')
-    await expect(dialog.getByText(/60 minutes/)).toBeVisible()
 
-    await dialog.getByRole('button', { name: '1.5 hours' }).click()
-    await expect(dialog.getByText(/90 minutes/)).toBeVisible()
+    const half = dialog.getByRole('button', { name: '30 min' })
+    await half.click()
+    await expect(half).toHaveAttribute('aria-pressed', 'true')
     await expect(hour).toHaveAttribute('aria-pressed', 'false')
+
+    // The room and time fields stay out of the way until asked for.
+    await expect(dialog.getByLabel('Room')).toBeHidden()
+    await dialog.getByRole('button', { name: 'Custom' }).click()
+    await expect(dialog.getByLabel('Room')).toBeVisible()
+    await expect(dialog.getByText(/30 minutes/)).toBeVisible()
   })
 
   test('says whether the room needs approval, for the room currently chosen', async ({ page }) => {

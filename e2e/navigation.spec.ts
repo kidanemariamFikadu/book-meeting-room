@@ -56,7 +56,7 @@ test.describe('desktop navigation', () => {
 
     const row = employeePage.getByRole('grid', { name: /^Boardroom,/ }).first()
     const box = await row.boundingBox()
-    await row.click({ position: { x: box!.width * 0.45, y: box!.height / 2 } })
+    await row.click({ position: { x: box!.width / 2, y: box!.height * 0.45 } })
     const dialog = employeePage.getByRole('dialog')
     await dialog.getByLabel('Title').fill('Counted in the badge')
     await dialog.getByRole('button', { name: /^(Confirm booking|Request booking)/ }).click()

@@ -641,3 +641,10 @@ someone standing in front of it.
 | T-204 | Any mutating request under `/display` | 404 — the routes do not exist |
 | T-205 | Page refresh behaviour | `meta refresh` present and correct; content updates without scripting |
 | T-206 | Contrast and type size | Passes AA at viewing distance; axe clean |
+
+## UI upgrade note
+
+The calendar is now **rooms as columns, time running down** (see `docs/17-ui-upgrade-plan.md` §9).
+The ASCII sketch in S-05 shows the earlier horizontal timeline. Keyboard: Up/Down move through time,
+Left/Right switch room, Home/End jump to the first/last slot, Shift+Up/Down extend, Enter books,
+Escape cancels. On phones one room is shown at a time, chosen from chips.

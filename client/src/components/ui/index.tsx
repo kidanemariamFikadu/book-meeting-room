@@ -170,6 +170,44 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
   },
 )
 
+/**
+ * An on/off row, drawn as a switch. A real checkbox underneath (role="switch"),
+ * so it is keyboard- and screen-reader-operable like one.
+ */
+export function Switch({
+  label,
+  description,
+  ...rest
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'role'> & {
+  label: string
+  description?: string
+}) {
+  const id = useId()
+  const descId = `${id}-d`
+  return (
+    <div className={s.switchRow}>
+      <span className={s.switchText}>
+        <label className={s.switchLabel} htmlFor={id}>
+          {label}
+        </label>
+        {description && (
+          <span className={s.hint} id={descId}>
+            {description}
+          </span>
+        )}
+      </span>
+      <input
+        id={id}
+        type="checkbox"
+        role="switch"
+        className={s.switchInput}
+        aria-describedby={description ? descId : undefined}
+        {...rest}
+      />
+    </div>
+  )
+}
+
 export function Checkbox({
   label,
   description,
@@ -517,6 +555,8 @@ export interface ModalProps {
   mode?: 'dialog' | 'panel' | 'sheet'
   /** Where a `panel` is drawn. Ignored by the other modes. */
   container?: HTMLElement | null
+  /** Under the title in a panel or sheet: what the dialog is about (a room, a date). */
+  heading?: ReactNode
 }
 
 /** Subscribes to a CSS media query, so layout choices can be made in code. */
@@ -542,6 +582,7 @@ export function Modal({
   wide,
   mode = 'dialog',
   container,
+  heading,
 }: ModalProps) {
   const panel = mode === 'panel'
   const sheet = mode === 'sheet'
@@ -575,8 +616,11 @@ export function Modal({
           onInteractOutside={panel ? e => e.preventDefault() : undefined}
         >
           {sheet && <span className={s.sheetHandle} aria-hidden />}
-          <div className={s.modalHead}>
-            <Dialog.Title className={s.modalTitle}>{title}</Dialog.Title>
+          <div className={cx(s.modalHead, Boolean(heading) && s.modalHeadRich)}>
+            <div className={s.modalHeadText}>
+              <Dialog.Title className={heading ? s.eyebrow : s.modalTitle}>{title}</Dialog.Title>
+              {heading && <div className={s.modalHeading}>{heading}</div>}
+            </div>
             <Dialog.Close asChild>
               <button className={cx(s.iconButton, sheet && s.iconButtonTouch)} aria-label="Close">
                 <X size={16} aria-hidden />

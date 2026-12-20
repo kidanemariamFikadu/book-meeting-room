@@ -212,7 +212,7 @@ test.describe('E-09 mobile', () => {
      */
     const box = await row.boundingBox()
     expect(box).not.toBeNull()
-    await row.tap({ position: { x: box!.width * 0.4, y: box!.height / 2 } })
+    await row.tap({ position: { x: box!.width / 2, y: box!.height * 0.4 } })
 
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
@@ -235,32 +235,25 @@ test.describe('E-09 mobile', () => {
   })
 
   /**
-   * The calendar scrolls WITHIN its container.
+   * One room at a time.
    *
-   * This is the distinction the whole mobile layout rests on: a day of
-   * fifteen-minute slots cannot fit 390 px, so the grid scrolls and the page
-   * does not.
+   * Four room columns cannot share 390 px, so the phone shows the chosen room
+   * full width (rooms are picked from the chips above it) and the page scrolls
+   * down the day. Nothing scrolls sideways.
    */
-  test('the calendar scrolls inside itself, not the page', async ({ page }) => {
+  test('the phone shows one room at a time, chosen from chips', async ({ page }) => {
     await signIn(page, ACCOUNTS.alice)
     await goToDate(page, DAY)
 
-    const scrollable = await page.evaluate(() => {
-      const grid = document.querySelector('[role="grid"]')
-      if (!grid) return null
-      // Walk up for the element that actually carries the overflow.
-      let el: HTMLElement | null = grid.parentElement
-      while (el && el !== document.body) {
-        if (el.scrollWidth > el.clientWidth + 2) {
-          return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }
-        }
-        el = el.parentElement
-      }
-      return null
-    })
+    await expect(page.getByRole('grid')).toHaveCount(1)
+    const first = await page.getByRole('grid').getAttribute('aria-label')
 
-    expect(scrollable, 'the grid should sit in a horizontally scrollable container').not.toBeNull()
-    expect(scrollable!.scrollWidth).toBeGreaterThan(scrollable!.clientWidth)
+    const chips = page.getByRole('group', { name: 'Room' }).getByRole('button')
+    expect(await chips.count()).toBeGreaterThan(1)
+    await chips.nth(1).click()
+    await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(async () => page.getByRole('grid').getAttribute('aria-label')).not.toBe(first)
+
     await expectNoHorizontalPageScroll(page)
   })
 
@@ -322,7 +315,7 @@ test.describe('stacking', () => {
 
     const row = page.getByRole('grid').first()
     const box = await row.boundingBox()
-    await row.tap({ position: { x: box!.width * 0.4, y: box!.height / 2 } })
+    await row.tap({ position: { x: box!.width / 2, y: box!.height * 0.4 } })
 
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()

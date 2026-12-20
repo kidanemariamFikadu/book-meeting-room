@@ -88,7 +88,8 @@ export async function signIn(page: Page, email: string): Promise<void> {
   await page.getByLabel('Password').fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
   // The calendar is the landing page, so its heading is the proof.
-  await expect(page.getByRole('button', { name: /Find a room/i }).first()).toBeVisible()
+  await page.waitForURL(url => !/\/login/.test(url.pathname))
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
 }
 
 export const test = base

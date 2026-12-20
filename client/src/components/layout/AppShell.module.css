@@ -209,6 +209,78 @@
   line-height: 1rem;
 }
 
+/* The location switcher and the user card, in the dark frame (desktop). */
+.sidebarLocation {
+  padding: var(--space-3) var(--space-3) 0;
+}
+.switcherSidebar {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-sidebar-text);
+  background: var(--color-sidebar-raised);
+  border: 1px solid var(--color-sidebar-border);
+  border-radius: var(--radius-md);
+  text-align: left;
+}
+.switcherSidebar .switcherName {
+  flex: 1;
+  max-width: none;
+}
+.switcherSidebar:hover {
+  color: var(--color-sidebar-text-strong);
+}
+.singleLocationSidebar {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-sidebar-text);
+}
+.sidebarFoot {
+  padding: var(--space-3);
+}
+.identityCard {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-3);
+  color: var(--color-sidebar-text-strong);
+  background: var(--color-sidebar-raised);
+  border: none;
+  border-radius: var(--radius-lg);
+  text-align: left;
+}
+.identityCard .identityName {
+  color: var(--color-sidebar-text-strong);
+}
+.identityCard .identityEmail {
+  color: var(--color-sidebar-text);
+}
+.identityCard .identityChevron {
+  margin-left: auto;
+  color: var(--color-sidebar-text);
+}
+/* Amber with dark initials: the secondary fill, as in the design. */
+.avatarWarm {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  font-size: var(--text-caption);
+  font-weight: 700;
+  color: var(--color-secondary-on);
+  background: var(--color-secondary);
+  border-radius: 50%;
+}
+
 /* ---- Frame: everything to the right of the sidebar ---- */
 .frame {
   display: flex;
@@ -264,6 +336,25 @@
   inset: 0;
   z-index: var(--z-scrim);
   background: rgb(0 0 0 / 45%);
+}
+
+/*
+ * Desktop has no top bar: the location and the account moved into the
+ * sidebar. The bar remains on phones, where it carries the menu button.
+ */
+@media (min-width: 901px) {
+  .topbar {
+    display: none;
+  }
+}
+
+/* The sidebar's own copies are for desktop; the drawer on a phone keeps them
+   hidden so the top bar's controls are the only ones. */
+@media (max-width: 900px) {
+  .sidebarLocation,
+  .sidebarFoot {
+    display: none;
+  }
 }
 
 /* ---- Phones and narrow windows ---- */

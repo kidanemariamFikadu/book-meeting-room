@@ -211,3 +211,21 @@ unaffected.
 - [ ] Status is never colour alone; pending is words plus a dashed outline
 - [ ] Decline requires a reason; approve does not
 - [ ] All unit and e2e tests pass; `docs/07-ui-screens.md` matches what shipped
+
+## 9. Outcome: full match to the mockups (branch `feat/ui-match-design`)
+
+After Phase 6 the built screens still differed from the mockups, so the remaining gap was closed.
+
+- **D1 is now B.** `CalendarGrid` is rooms-as-columns with time running down, a sticky room header
+  (name, "12 people · Screen · Video", status pill), a horizontal now line, a draft block while the
+  booking panel is open, and a single-room view on phones (week strip, room chips, "Book HH:MM" button).
+  Keyboard contract: Up/Down move through time, Left/Right switch room, Shift+Up/Down extend.
+- A single click books an hour (clipped to the opening window and the next booking); drags keep their length.
+- **Shell:** the desktop top bar is gone; the sidebar carries the brand, location switcher, grouped nav
+  (Admin, You) and a user card. The phone keeps its top bar and tab bar.
+- **Booking panel/sheet:** room-first heading, length chips, "Change room or time" disclosure,
+  Private meeting switch, approval banner, "Confirm booking" / "Request booking".
+- **My bookings:** Upcoming / Past / Repeating tabs, day groups, row actions (Move, Cancel or Withdraw,
+  Edit series). **Approvals:** request list plus a sticky detail panel.
+- **Deliberately not built:** Week view, "free slots left" figures, the approval-reason pills, and the
+  optional note on approve. A decline still needs a reason of 3 to 500 characters (BR-A4).

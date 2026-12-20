@@ -371,14 +371,29 @@
   flex-direction: column;
   width: 100%;
   max-width: none;
-  max-height: calc(100dvh - var(--space-8));
+  /* Under the page header and the filter row, so Confirm is on screen without scrolling. */
+  max-height: calc(100dvh - 10rem);
   overflow: hidden;
   transform: none;
   box-shadow: var(--shadow-md);
 }
 .modalPanel .modalBody {
   min-height: 0;
+  padding: var(--space-4) var(--space-5) var(--space-5);
   overflow: auto;
+}
+.modalPanel .modalFoot,
+.modalSheet .modalFoot {
+  background: transparent;
+  border-top: 0;
+  padding-top: 0;
+}
+.modalPanel .modalFoot {
+  padding-bottom: var(--space-5);
+}
+/* Cancel keeps its size; the action takes the rest, as in the design. */
+.modalPanel .modalFoot > :last-child {
+  flex: 1;
 }
 
 /* Bottom sheet (phone): modal, full width, actions pinned under the body. */
@@ -426,6 +441,79 @@
   margin: var(--space-2) 0 0;
   background: var(--color-border-strong);
   border-radius: var(--radius-pill);
+}
+
+/* Panel and sheet: the room is the headline, "New booking" the small label. */
+.modalHeadRich {
+  align-items: flex-start;
+  padding: var(--space-5) var(--space-5) 0;
+  border-bottom: 0;
+}
+.modalHeadText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.eyebrow {
+  margin: 0;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+}
+.modalHeading {
+  display: grid;
+  gap: 2px;
+}
+
+/* ---- Switch row ---- */
+.switchRow {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+  font-size: var(--text-base);
+}
+.switchText {
+  display: grid;
+  gap: 2px;
+}
+.switchLabel {
+  font-size: var(--text-sm);
+}
+.switchInput {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  appearance: none;
+  background: var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  transition: background var(--duration-base);
+}
+.switchInput::before {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  content: '';
+  background: var(--color-surface);
+  border-radius: 50%;
+  transition: transform var(--duration-base);
+}
+.switchInput:checked {
+  background: var(--color-accent);
+}
+.switchInput:checked::before {
+  transform: translateX(16px);
+}
+.switchInput:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .modalHead {
@@ -507,19 +595,13 @@
   justify-content: space-between;
   margin-bottom: var(--space-5);
 }
-/*
- * The page title carries the brand colour.
- *
- * It is the one piece of text per screen that can afford it: large, short,
- * and never competing with anything for attention. #1E8238 is 4.55:1 on the
- * page background, so it clears AA as normal text, let alone at this size.
- */
+/* The design has dark titles: green is for actions and the current place. */
 .pageTitle {
   margin: 0;
   font-size: var(--text-xl);
-  font-weight: 650;
-  letter-spacing: -0.015em;
-  color: var(--color-accent);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
 }
 .pageDescription {
   margin: var(--space-1) 0 0;
@@ -700,4 +782,15 @@
 }
 .tabSelected .tabCount {
   background: var(--color-accent-subtle);
+}
+
+/* The sheet's head and foot keep their size; only the body scrolls. */
+.modalSheet .modalHead,
+.modalSheet .modalFoot {
+  flex: none;
+}
+.iconButtonTouch {
+  flex: none;
+  min-width: var(--tap-target);
+  min-height: var(--tap-target);
 }

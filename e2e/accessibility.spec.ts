@@ -194,7 +194,7 @@ test.describe('E-08 keyboard only', () => {
     await firstTrack.focus()
     await expect(firstTrack).toBeFocused()
 
-    for (let i = 0; i < 16; i++) await page.keyboard.press('ArrowRight')
+    for (let i = 0; i < 16; i++) await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
 
     const dialog = page.getByRole('dialog')
@@ -220,11 +220,11 @@ test.describe('E-08 keyboard only', () => {
     // The live region announces where the cursor is, so a screen-reader user
     // knows what the arrows did.
     const live = page.getByRole('status').first()
-    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowDown')
     await expect(live).toContainText(/\d{2}:\d{2}/)
 
     // Shift extends a selection, and the announcement says so.
-    await page.keyboard.press('Shift+ArrowRight')
+    await page.keyboard.press('Shift+ArrowDown')
     await expect(live).toContainText(/Selected/i)
 
     await page.keyboard.press('Escape')

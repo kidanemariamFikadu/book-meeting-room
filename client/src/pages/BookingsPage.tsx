@@ -2,8 +2,8 @@
  * My bookings (S-09), booking detail (S-08) and the room finder (S-06).
  */
 
-import { ArrowLeft, Clock, MapPin, Repeat, Search, Users } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowLeft, Clock, MapPin, Plus, Repeat, Search, Users } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { dateInZone, formatForDisplay, timeInZone } from '@book-meeting-room/shared'
@@ -30,6 +30,7 @@ import {
   Field,
   Input,
   PageHeader,
+  Segmented,
   Select,
   Skeleton,
   StatusPill,
@@ -43,76 +44,177 @@ import s from './calendar.module.css'
 // My bookings
 // ---------------------------------------------------------------------------
 
+type BookingTab = 'upcoming' | 'past' | 'repeating'
+
 export function MyBookingsPage() {
   const [scope, setScope] = useState<'mine' | 'attending'>('mine')
+  const [tab, setTab] = useState<BookingTab>('upcoming')
+  const [acting, setActing] = useState<{ kind: 'move' | 'cancel'; booking: BookingDetail } | null>(null)
   const { data, isPending, error, refetch } = useBookings({ scope, status: 'all' })
+  const me = useCurrentUser()
+  const perms = usePermissions()
 
   const now = Date.now()
   const upcoming = (data ?? []).filter(b => new Date(b.endsAt).getTime() >= now)
   const past = (data ?? []).filter(b => new Date(b.endsAt).getTime() < now).reverse()
+  const repeating = useMemo(() => groupSeries(upcoming), [upcoming])
 
   if (error) {
     return <ErrorNotice title="Could not load your bookings" error={error} onRetry={() => void refetch()} />
   }
 
+  const list = tab === 'upcoming' ? upcoming : past.slice(0, 25)
+
   return (
     <>
-      <PageHeader
-        title="My bookings"
-        actions={
-          <Link to="/">
-            <Button variant="primary">Book a room</Button>
-          </Link>
-        }
-      />
+      <header className={s.header}>
+        <div className={s.headerText}>
+          <h1 className={s.title}>My bookings</h1>
+        </div>
+        <Segmented
+          label="Whose bookings"
+          value={scope}
+          onChange={setScope}
+          options={[
+            { value: 'mine', label: 'Organized by me' },
+            { value: 'attending', label: 'I am invited' },
+          ]}
+        />
+        <Link to="/">
+          <Button variant="primary">
+            <Plus size={16} aria-hidden /> New booking
+          </Button>
+        </Link>
+      </header>
 
       <Tabs
-        label="Whose bookings"
+        label="My bookings"
         idPrefix="my-bookings"
-        value={scope}
-        onChange={id => setScope(id as 'mine' | 'attending')}
+        value={tab}
+        onChange={id => setTab(id as BookingTab)}
         tabs={[
-          { id: 'mine', label: 'Organized by me' },
-          { id: 'attending', label: 'I am invited' },
+          { id: 'upcoming', label: 'Upcoming', count: upcoming.length },
+          { id: 'past', label: 'Past' },
+          { id: 'repeating', label: 'Repeating', count: repeating.length },
         ]}
       />
-      <div {...tabPanelProps('my-bookings', scope)}>
+      <div {...tabPanelProps('my-bookings', tab)}>
+        {isPending && <Skeleton rows={4} />}
 
-      {isPending && <Skeleton rows={4} />}
+        {!isPending && tab !== 'repeating' && list.length === 0 && (
+          <Card>
+            <EmptyState
+              title={tab === 'upcoming' ? 'Nothing coming up' : 'Nothing in the past yet'}
+              description={
+                scope === 'mine'
+                  ? 'Bookings you make will appear here, with everything you need to change or cancel them.'
+                  : 'Meetings other people invite you to will appear here.'
+              }
+              action={
+                <Link to="/">
+                  <Button variant="primary">Find a room</Button>
+                </Link>
+              }
+            />
+          </Card>
+        )}
 
-      {!isPending && upcoming.length === 0 && past.length === 0 && (
-        <Card>
-          <EmptyState
-            title="Nothing here yet"
-            description={
-              scope === 'mine'
-                ? 'Bookings you make will appear here, with everything you need to change or cancel them.'
-                : 'Meetings other people invite you to will appear here.'
-            }
-            action={
-              <Link to="/">
-                <Button variant="primary">Find a room</Button>
-              </Link>
-            }
+        {tab !== 'repeating' && list.length > 0 && (
+          <DayGroups
+            bookings={list}
+            now={now}
+            muted={tab === 'past'}
+            canAct={tab === 'upcoming'}
+            meId={me.id}
+            administers={perms.administers}
+            onAct={(kind, booking) => setActing({ kind, booking })}
           />
-        </Card>
-      )}
+        )}
 
-      {upcoming.length > 0 && (
-        <section className={s.section}>
-          <h2 className={s.sectionTitle}>Upcoming</h2>
-          <DayGroups bookings={upcoming} now={now} />
-        </section>
-      )}
+        {tab === 'repeating' && !isPending && repeating.length === 0 && (
+          <Card>
+            <EmptyState
+              title="Nothing repeats yet"
+              description="Choose Repeat when you book a room, and the whole series is listed here."
+            />
+          </Card>
+        )}
 
-      {past.length > 0 && (
-        <section className={s.section}>
-          <h2 className={s.sectionTitle}>Past</h2>
-          <DayGroups bookings={past.slice(0, 25)} now={now} muted />
-        </section>
-      )}
+        {tab === 'repeating' && repeating.length > 0 && (
+          <div className={s.list}>
+            {repeating.map(r => (
+              <SeriesRow key={r.seriesId} series={r} />
+            ))}
+          </div>
+        )}
+
+        {tab === 'upcoming' && !isPending && upcoming.length > 0 && (
+          <div className={s.endCard}>
+            <strong>That is everything coming up.</strong>
+            <span>Need a room for another day? Pick a free slot on the calendar.</span>
+            <Link to="/">Open the calendar</Link>
+          </div>
+        )}
       </div>
+
+      {acting?.kind === 'move' && (
+        <MoveDialog booking={acting.booking} onClose={() => setActing(null)} onMoved={() => setActing(null)} />
+      )}
+      {acting?.kind === 'cancel' && (
+        <CancelDialog
+          booking={acting.booking}
+          isOwn={acting.booking.organizer.id === me.id}
+          isAdmin={perms.administers(acting.booking.room.location.id)}
+          onClose={() => setActing(null)}
+          onCancelled={() => setActing(null)}
+        />
+      )}
     </>
+  )
+}
+
+/** One entry per series, from the occurrences already loaded: no endpoint lists series. */
+function groupSeries(upcoming: BookingDetail[]) {
+  const bySeries = new Map<string, BookingDetail[]>()
+  for (const b of upcoming) {
+    if (!b.seriesId || b.status === 'CANCELLED' || b.status === 'REJECTED') continue
+    bySeries.set(b.seriesId, [...(bySeries.get(b.seriesId) ?? []), b])
+  }
+  return [...bySeries.entries()].map(([seriesId, items]) => ({
+    seriesId,
+    next: items[0]!,
+    remaining: items.length,
+  }))
+}
+
+function SeriesRow({ series }: { series: { seriesId: string; next: BookingDetail; remaining: number } }) {
+  const b = series.next
+  const tz = b.room.location.timezone
+  return (
+    <div className={s.row}>
+      <Link to={`/series/${series.seriesId}`} className={s.rowLink}>
+        <span className={s.rowSwatch} style={{ background: b.room.colour }} aria-hidden />
+        <span className={s.rowMain}>
+          <span className={s.rowTitle}>
+            {b.title}
+            <span className={s.rowRepeat}>
+              <Repeat size={12} aria-hidden />
+              <span className="visually-hidden">Repeating meeting</span>
+            </span>
+          </span>
+          <span className={s.rowMeta}>
+            {b.room.name} · {b.room.location.name} · next{' '}
+            {formatForDisplay(new Date(b.startsAt), tz, { withDate: true })}
+            {series.remaining > 1 ? ` · ${series.remaining} coming up` : ''}
+          </span>
+        </span>
+      </Link>
+      <span className={s.rowActions}>
+        <Link to={`/series/${series.seriesId}`} className={s.rowAction}>
+          Edit series
+        </Link>
+      </span>
+    </div>
   )
 }
 
@@ -121,19 +223,33 @@ function DayGroups({
   bookings,
   now,
   muted = false,
+  canAct = false,
+  meId,
+  administers,
+  onAct,
 }: {
   bookings: BookingDetail[]
   now: number
   muted?: boolean
+  canAct?: boolean
+  meId: string
+  administers: (locationId: string) => boolean
+  onAct: (kind: 'move' | 'cancel', booking: BookingDetail) => void
 }) {
   return (
     <>
       {groupByDay(bookings, now).map(group => (
         <div key={group.date} className={s.dayGroup}>
-          <h3 className={s.dayHeading}>{group.label}</h3>
+          <h2 className={s.dayHeading}>{group.heading}</h2>
           <div className={s.list}>
             {group.items.map(b => (
-              <BookingRow key={b.id} booking={b} muted={muted} />
+              <BookingRow
+                key={b.id}
+                booking={b}
+                muted={muted}
+                actions={canAct ? rowActions(b, meId, administers(b.room.location.id), now) : null}
+                onAct={onAct}
+              />
             ))}
           </div>
         </div>
@@ -142,7 +258,36 @@ function DayGroups({
   )
 }
 
-function BookingRow({ booking, muted = false }: { booking: BookingDetail; muted?: boolean }) {
+/**
+ * What this person may do to this booking from the list. Mirrors the detail
+ * page (and the shared permission matrix, which the server enforces anyway):
+ * nothing for a finished, cancelled or in-progress meeting.
+ */
+function rowActions(b: BookingDetail, meId: string, isAdmin: boolean, now: number) {
+  const ended = new Date(b.endsAt).getTime() <= now
+  const started = new Date(b.startsAt).getTime() <= now
+  const terminal = b.status === 'CANCELLED' || b.status === 'REJECTED'
+  const mine = b.organizer.id === meId
+  if (terminal || ended) return null
+  return {
+    move: isAdmin,
+    cancel: !started && (mine || isAdmin),
+    withdraw: b.status === 'PENDING_APPROVAL' && mine,
+    series: b.seriesId,
+  }
+}
+
+function BookingRow({
+  booking,
+  muted = false,
+  actions,
+  onAct,
+}: {
+  booking: BookingDetail
+  muted?: boolean
+  actions: ReturnType<typeof rowActions>
+  onAct: (kind: 'move' | 'cancel', booking: BookingDetail) => void
+}) {
   const tz = booking.room.location.timezone
 
   /*
@@ -150,44 +295,70 @@ function BookingRow({ booking, muted = false }: { booking: BookingDetail; muted?
    *
    * The status alone could not say it: there is no COMPLETED status, by
    * design, because a booking being over is derived from its end time and
-   * nothing should have to sweep the table to keep a stored flag true. The
-   * detail page already said so; the row it was reached from did not, so a
-   * list of past meetings all claimed to be confirmed and upcoming.
+   * nothing should have to sweep the table to keep a stored flag true.
    */
   const hasEnded = new Date(booking.endsAt).getTime() <= Date.now()
   const isTerminal = booking.status === 'CANCELLED' || booking.status === 'REJECTED'
+  const guests = booking.attendees.length
 
   return (
-    <Link to={`/bookings/${booking.id}`} className={muted ? `${s.row} ${s.rowMuted}` : s.row}>
-      {/* The day is in the heading above; the row carries the time. */}
-      <span className={s.rowTime}>
-        <span className={s.rowTimeStart}>{timeInZone(new Date(booking.startsAt), tz)}</span>
-        <span className={s.rowMeta}>until {timeInZone(new Date(booking.endsAt), tz)}</span>
-      </span>
-      <span className={s.rowSwatch} style={{ background: booking.room.colour }} aria-hidden />
-      <span className={s.rowMain}>
-        <span className={s.rowTitle}>
-          {booking.title}
-          {booking.seriesId && (
-            <span className={s.rowRepeat}>
-              <Repeat size={12} aria-hidden />
-              <span className="visually-hidden">Repeating meeting</span>
-            </span>
+    <div className={muted ? `${s.row} ${s.rowMuted}` : s.row}>
+      <Link to={`/bookings/${booking.id}`} className={s.rowLink}>
+        {/* The day is in the heading above; the row carries the time. */}
+        <span className={s.rowTime}>
+          <span className={s.rowTimeStart}>{timeInZone(new Date(booking.startsAt), tz)}</span>
+          <span className={s.rowMeta}>to {timeInZone(new Date(booking.endsAt), tz)}</span>
+        </span>
+        <span className={s.rowSwatch} style={{ background: booking.room.colour }} aria-hidden />
+        <span className={s.rowMain}>
+          <span className={s.rowTitle}>
+            {booking.title}
+            {booking.seriesId && (
+              <span className={s.rowRepeat}>
+                <Repeat size={12} aria-hidden />
+                <span className="visually-hidden">Repeating meeting</span>
+              </span>
+            )}
+          </span>
+          <span className={s.rowMeta}>
+            {booking.room.name} · {booking.room.location.name}
+            {guests > 0 ? ` · ${guests} ${guests === 1 ? 'guest' : 'guests'}` : ''}
+          </span>
+        </span>
+        {/* A cancelled meeting is cancelled, whenever it was: the status still
+            leads. "Finished" only replaces a status that would otherwise read
+            as though the meeting were still ahead. */}
+        {hasEnded && !isTerminal ? (
+          <StatusPill tone="neutral">Finished</StatusPill>
+        ) : (
+          <StatusBadge status={booking.status} />
+        )}
+      </Link>
+
+      {actions && (
+        <span className={s.rowActions}>
+          {actions.move && (
+            <button type="button" className={s.rowAction} onClick={() => onAct('move', booking)}>
+              Move
+            </button>
+          )}
+          {actions.cancel && (
+            <button
+              type="button"
+              className={s.rowActionDanger}
+              onClick={() => onAct('cancel', booking)}
+            >
+              {actions.withdraw ? 'Withdraw' : 'Cancel'}
+            </button>
+          )}
+          {actions.series && (
+            <Link to={`/series/${actions.series}`} className={s.rowAction}>
+              Edit series
+            </Link>
           )}
         </span>
-        <span className={s.rowMeta}>
-          {booking.room.name} · {booking.room.location.name}
-        </span>
-      </span>
-      {/* A cancelled meeting is cancelled, whenever it was: the status still
-          leads. "Finished" only replaces a status that would otherwise read
-          as though the meeting were still ahead. */}
-      {hasEnded && !isTerminal ? (
-        <StatusPill tone="neutral">Finished</StatusPill>
-      ) : (
-        <StatusBadge status={booking.status} />
       )}
-    </Link>
+    </div>
   )
 }
 

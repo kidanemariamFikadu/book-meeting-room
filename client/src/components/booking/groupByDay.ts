@@ -25,6 +25,8 @@ export interface DayGroup<T> {
   /** The local date, YYYY-MM-DD, in the booking's own zone. */
   date: string
   label: string
+  /** "Today · Mon 21 Dec", or the full date when the label already is one. */
+  heading: string
   items: T[]
 }
 
@@ -47,7 +49,15 @@ export function groupByDay<T extends { startsAt: string; room: { location: { tim
     if (last && last.date === date) {
       last.items.push(item)
     } else {
-      groups.push({ date, label: friendlyDate(date, dateInZone(new Date(now), tz)), items: [item] })
+      const label = friendlyDate(date, dateInZone(new Date(now), tz))
+      const short = new Intl.DateTimeFormat('en-GB', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'UTC',
+      }).format(new Date(`${date}T00:00:00Z`))
+      const relative = ['Today', 'Tomorrow', 'Yesterday'].includes(label)
+      groups.push({ date, label, heading: relative ? `${label} · ${short}` : label, items: [item] })
     }
   }
   return groups

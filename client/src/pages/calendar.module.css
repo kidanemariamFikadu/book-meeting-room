@@ -1,15 +1,94 @@
-.toolbar {
+/* ---- Page header ---- */
+.header {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: var(--space-3) var(--space-4);
   align-items: center;
-  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.headerText {
+  margin-right: auto;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* Previous, Today, Next as one control; Today is tinted. */
+.nav {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.navButton,
+.todayButton {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+}
+
+.navButton {
+  width: 34px;
+}
+
+.todayButton {
+  padding: 0 14px;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-accent-ink);
+  background: var(--color-accent-subtle);
+}
+
+.todayButton:disabled {
+  cursor: default;
+}
+
+.navButton:hover:not(:disabled),
+.todayButton:hover:not(:disabled) {
+  background: var(--color-surface-sunken);
+}
+
+.datePicker {
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
   margin-bottom: var(--space-4);
 }
 
 /*
  * The calendar and, while a booking is being made on a desktop, the panel
- * beside it. The grid scrolls inside its own box, so giving up width to the
+ * beside it. The grid scrolls inside its own card, so giving up width to the
  * panel costs it nothing but a little more scrolling.
  */
 .layout {
@@ -18,7 +97,7 @@
 
 .layoutDocked {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 26rem;
+  grid-template-columns: minmax(0, 1fr) 21.5rem;
   gap: var(--space-5);
   align-items: start;
 }
@@ -31,44 +110,121 @@
   min-width: 0;
 }
 
-/* Today and the arrows read as one connected control. */
-.nav {
+/* ---- Phone: week strip, room chips, banner, button ---- */
+.dayStrip {
   display: flex;
-  gap: 0;
+  gap: var(--space-1);
+  align-items: stretch;
+  margin-bottom: var(--space-3);
 }
 
-.nav > * {
-  border-radius: 0;
+.stripArrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  color: var(--color-text-muted);
+  background: none;
+  border: 0;
 }
 
-.nav > *:not(:first-child) {
-  margin-left: -1px;
+.stripDay {
+  display: grid;
+  flex: 1 1 0;
+  gap: 2px;
+  justify-items: center;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: var(--space-2) 0;
+  font: inherit;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-md);
 }
 
-.nav > *:first-child {
-  border-radius: var(--radius-md) 0 0 var(--radius-md);
+.stripDayOn {
+  color: var(--color-on-fill);
+  background: var(--color-accent);
 }
 
-.nav > *:last-child {
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+.stripWeekday {
+  font-size: var(--text-caption);
 }
 
-.filters {
+.stripNumber {
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.roomChips {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  overflow-x: auto;
+}
+
+.banner {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-  margin-bottom: var(--space-4);
+  gap: var(--space-1) var(--space-3);
+  justify-content: space-between;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-success);
+  background: var(--color-success-subtle);
+  border-radius: var(--radius-md);
 }
 
-.datePicker {
-  padding: var(--space-2) var(--space-3);
-  font: inherit;
-  font-size: var(--text-sm);
+.bannerPlain {
   color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.bannerStatus {
+  font-weight: 600;
+}
+
+.bannerFacts {
+  color: inherit;
+}
+
+/* On a phone the week strip does the navigating; Today stays as a pill. */
+@media (max-width: 900px) {
+  .navButton,
+  .datePicker {
+    display: none;
+  }
+  .nav {
+    padding: 0;
+    border: 0;
+  }
+  .todayButton {
+    height: var(--control-height-sm);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+  }
+}
+
+.fab {
+  position: fixed;
+  right: var(--space-4);
+  bottom: calc(var(--tabbar-size) + var(--space-4));
+  z-index: var(--z-topbar);
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--tap-target);
+  padding: 0 var(--space-5);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: 700;
+  color: var(--color-on-fill);
+  background: var(--color-accent);
+  border: 0;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-lg);
 }
 
 /* ---- Tabs ---- */
@@ -138,6 +294,72 @@
   box-shadow: var(--shadow-sm);
 }
 
+/* The main part of a list row is a link; the actions beside it are not inside it. */
+.rowLink {
+  display: flex;
+  flex: 1;
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.rowActions {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.rowAction,
+.rowActionDanger {
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-accent-ink);
+  text-decoration: none;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+}
+.rowActionDanger {
+  color: var(--color-danger);
+}
+.rowAction:hover,
+.rowActionDanger:hover {
+  background: var(--color-surface-sunken);
+}
+
+.endCard {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+  padding: var(--space-5);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+}
+.endCard strong {
+  color: var(--color-text);
+}
+
+@media (max-width: 640px) {
+  .row {
+    flex-wrap: wrap;
+  }
+  .rowActions {
+    justify-content: flex-end;
+    width: 100%;
+  }
+}
+
 .rowMuted {
   opacity: 0.65;
 }
@@ -157,8 +379,8 @@
 }
 
 .rowTitle {
-  font-size: var(--text-sm);
-  font-weight: 550;
+  font-size: var(--text-base);
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -174,9 +396,11 @@
 
 .dayHeading {
   margin: 0 0 var(--space-2);
-  font-size: var(--text-sm);
+  font-size: var(--text-caption);
   font-weight: 600;
+  letter-spacing: 0.06em;
   color: var(--color-text-muted);
+  text-transform: uppercase;
 }
 
 /* The time column: start time prominent, end beneath, and a fixed width so
@@ -189,9 +413,8 @@
 }
 
 .rowTimeStart {
-  font-family: var(--font-mono);
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .rowRepeat {

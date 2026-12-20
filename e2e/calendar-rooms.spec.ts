@@ -20,7 +20,7 @@ test.describe('calendar rooms and filters', () => {
 
     const focus = page.getByRole('grid', { name: /^Focus 1,/ })
     await expect(focus).toBeVisible()
-    await expect(page.getByText('2 seats').first()).toBeVisible()
+    await expect(page.getByText('2 people').first()).toBeVisible()
   })
 
   test('the 6+ people filter hides small rooms, and clearing brings them back', async ({ page }) => {
@@ -40,7 +40,7 @@ test.describe('calendar rooms and filters', () => {
     await expect(boardroom).toBeVisible()
     await expect(page.getByText(/\d+ of \d+ rooms/)).toBeVisible()
 
-    await page.getByRole('button', { name: 'Clear filters' }).click()
+    await page.getByRole('button', { name: 'All rooms' }).click()
     await expect(focus).toBeVisible()
     await expect(chip).toHaveAttribute('aria-pressed', 'false')
   })
@@ -61,7 +61,8 @@ test.describe('calendar rooms and filters', () => {
 
     // Every feature chip at once is very unlikely to match a room.
     const group = page.getByRole('group', { name: 'Filter rooms' })
-    const chips = group.getByRole('button').filter({ hasNotText: /Clear filters/ })
+    await group.getByRole('button', { name: /\d+ more/ }).click()
+    const chips = group.getByRole('button').filter({ hasNotText: /All rooms|more|Fewer/ })
     const n = await chips.count()
     for (let i = 0; i < n; i++) await chips.nth(i).click()
 
