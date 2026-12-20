@@ -26,6 +26,7 @@ import {
   verifyPassword,
   verifyPasswordDummy,
 } from '../domain/password.js'
+import { accountMessage } from '../mail/layout.js'
 import { getMailer } from '../mail/Mailer.js'
 import { logger } from '../middleware/requestContext.js'
 import { destroyUserSessions } from '../middleware/session.js'
@@ -229,6 +230,16 @@ export async function sendInvitation(userId: string): Promise<string> {
       '',
       'This link can only be used once and expires in 72 hours.',
     ].join('\n'),
+    html: accountMessage({
+      heading: `You have been invited to ${user.organization.name}.`,
+      paragraphs: [
+        `Hello ${user.fullName},`,
+        'You can see which meeting rooms are free and book them. Set your password to get started.',
+      ],
+      buttonUrl: link,
+      buttonLabel: 'Set your password',
+      small: ['This link can only be used once and expires in 72 hours.'],
+    }),
   })
 
   return token
@@ -291,6 +302,16 @@ export async function requestPasswordReset(email: string): Promise<void> {
       'If you did not request this, you can ignore this email - your password',
       'has not changed.',
     ].join('\n'),
+    html: accountMessage({
+      heading: 'Choose a new password.',
+      paragraphs: [`Hello ${user.fullName},`, 'Use the button below to choose a new password.'],
+      buttonUrl: link,
+      buttonLabel: 'Reset your password',
+      small: [
+        'The link can only be used once and expires in one hour.',
+        'If you did not request this, you can ignore this email. Your password has not changed.',
+      ],
+    }),
   })
 }
 
@@ -372,6 +393,14 @@ async function notifyPasswordChanged(userId: string): Promise<void> {
       '',
       'If this was not you, contact your administrator immediately.',
     ].join('\n'),
+    html: accountMessage({
+      heading: 'Your password was changed.',
+      paragraphs: [
+        `Hello ${user.fullName},`,
+        `Your room booking password was changed on ${new Date().toUTCString()}.`,
+        'If this was not you, contact your administrator immediately.',
+      ],
+    }),
   })
 }
 

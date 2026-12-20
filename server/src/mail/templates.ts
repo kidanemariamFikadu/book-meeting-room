@@ -145,6 +145,38 @@ const bookingConfirmed: Renderer = p => ({
     .join('\n'),
 })
 
+/** What a guest receives: they are invited, nothing of theirs was booked. */
+const bookingInvitation: Renderer = p => ({
+  subject: `Invitation: ${p.title} - ${p.room}, ${timeOnly(p.startsAt, p.timeZone)}`,
+  html: layout(
+    `<h1 style="${style.heading}">${esc(p.organizer ?? 'Someone')} has invited you to a meeting.</h1>` +
+      table(
+        row('Meeting', p.title ?? '') +
+          row('Room', roomLine(p)) +
+          row('When', timeRange(p)) +
+          row('Organizer', p.organizer ?? '') +
+          row('Address', p.address ?? ''),
+      ) +
+      `<p style="${style.muted}">A calendar invitation is attached. Accept it to add the meeting to your calendar.</p>`,
+    'You are receiving this because you were invited to a meeting.',
+  ),
+  text: [
+    `${p.organizer ?? 'Someone'} has invited you to a meeting.`,
+    '',
+    [
+      p.title ? `Meeting:   ${p.title}` : '',
+      `Room:      ${roomLine(p)}`,
+      `When:      ${timeRange(p)}`,
+      p.organizer ? `Organizer: ${p.organizer}` : '',
+      p.address ? `Address:   ${p.address}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+    '',
+    'A calendar invitation is attached.',
+  ].join('\n'),
+})
+
 const bookingPending: Renderer = p => ({
   subject: `Requested: ${p.title} - ${p.room}, ${timeOnly(p.startsAt, p.timeZone)}`,
   html: layout(
@@ -296,7 +328,7 @@ const bookingEndedEarly: Renderer = p => ({
 const RENDERERS: Record<string, Renderer> = {
   booking_confirmed: bookingConfirmed,
   booking_pending: bookingPending,
-  booking_invitation: bookingConfirmed,
+  booking_invitation: bookingInvitation,
   booking_moved: bookingMoved,
   booking_cancelled: bookingCancelled,
   booking_updated: bookingUpdated,
